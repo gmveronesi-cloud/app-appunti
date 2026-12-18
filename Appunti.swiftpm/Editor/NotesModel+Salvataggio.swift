@@ -80,6 +80,17 @@ extension NotesModel {
         // Il lavoro è nel diario anche se il salvataggio non dovesse finire (tempo scaduto, app chiusa, errore)
         scriviRecupero(forza: true)
 
+        // Primo salvataggio che converte un file ai segnalini: l'originale si conserva accanto; se non riesce, non si salva
+        if originaleDaConservare {
+            guard conservaOriginaleAccanto(url) else {
+                message = "Non riesco a conservare una copia dell'originale accanto al file: non salvo. Le modifiche sono al sicuro nel diario di recupero."
+                completamento?(false)
+                return
+            }
+            originaleDaConservare = false
+            avviso("Originale conservato accanto al file: «\(url.deletingPathExtension().lastPathComponent) (originale prima dei segnalini)».")
+        }
+
         // Va letto prima: con `modificato = false` queste cose si azzerano
         let struttura = strutturaCambiata
         let sporche = pagineDaSalvare

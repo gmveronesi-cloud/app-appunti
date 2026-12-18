@@ -11,6 +11,7 @@ struct ImpostazioniEditor: View {
     @AppStorage("barraNomi") private var nomi = false
     @AppStorage("barraUndo") private var undoFissi = true
     @AppStorage("nitidezzaFile") private var nitidezza = "alta"
+    @AppStorage("segnaliniTutti") private var segnaliniTutti = false
     @State private var chiediScarto = false
 
     var body: some View {
@@ -81,6 +82,9 @@ struct ImpostazioniEditor: View {
                     }
                     .pickerStyle(.segmented)
                 }
+                Toggle("Formato a segnalini per tutti i documenti", isOn: $segnaliniTutti)
+                Text("Vale dalla prossima apertura di un file. Al primo salvataggio di un file vecchio l'originale resta accanto, con «originale prima dei segnalini» nel nome.")
+                    .font(AptTema.dettaglio).foregroundStyle(AptTema.testo2)
                 HStack { Text("Diagnosi (se l'app si chiude da sola)"); Spacer(); PulsanteDiagnosi() }
                 Button("Scarta i tratti non salvati") { chiediScarto = true }
                     .buttonStyle(AptStileContorno(pericolo: true))

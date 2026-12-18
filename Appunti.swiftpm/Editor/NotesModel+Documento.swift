@@ -65,6 +65,11 @@ extension NotesModel {
         oggettiSegnalini = [:]
         // Blocchi presenti ma copia di lavoro non riuscita: si salva come sempre (annotazioni), i blocchi restano intatti
         segnaliniNonModificabili = prova && apertura?.copia == nil && !(apertura?.avvisi.isEmpty ?? true)
+        segnaliniAttivo = prova
+        // Interruttore acceso su un file che non era a segnalini: il primo salvataggio lo converte per intero (scrittura completa,
+        // così non restano annotazioni vecchie miste ai blocchi) e prima ne conserva l'originale accanto
+        let daConvertire = prova && !Self.nomeSegnalini(url) && (apertura?.pagine.isEmpty ?? true) && !segnaliniNonModificabili
+        originaleDaConservare = daConvertire
         if let apertura { caricaSegnalini(apertura, in: doc) }
         var riparate = riparaEstensioniVecchie(in: doc)
         riparate += riconciliaEstensioni(in: doc)
@@ -74,7 +79,7 @@ extension NotesModel {
         generazioneVista += 1
         firmaFile = Self.firmaPrecisa(url)
         metaFile = metaCorrente(doc)
-        scritturaCompleta = uniformate > 0
+        scritturaCompleta = uniformate > 0 || daConvertire
         if let c = daConservare {
             daConservare = nil
             for (i, l) in c.immagini { if let p = doc.page(at: i) { immagini[p] = l; pagineSporche.insert(p); pagineDaSalvare.insert(p) } }
@@ -135,6 +140,8 @@ extension NotesModel {
         copiaSegnalini = nil
         oggettiSegnalini.removeAll()
         segnaliniNonModificabili = false
+        segnaliniAttivo = false
+        originaleDaConservare = false
         testi.removeAll()
         immagini.removeAll()
         sotto.removeAll()
