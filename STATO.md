@@ -153,6 +153,10 @@ Quando Cristina scrive «iniziamo con il prossimo passo», partire dal primo pun
    verificati; se la verifica fallisce l'esportazione dà errore e non consegna nulla. «Senza annotazioni» = copia senza blocchi (già così). Con una pagina
    ruotata fra quelle scelte si ripiega sulle annotazioni di sempre. PAGINE RUOTATE: non fatte di proposito: tutta l'app (tele, riquadro `cropBox`, `PDFAggiunta`)
    presuppone pagine non ruotate; oggi su pagina ruotata il salvataggio ripiega sulle annotazioni e i blocchi restano intatti. Servirebbe un lavoro su tutta l'app.
+   19/12: PUNTO 2b SCRITTO (commit 3da5194, compila 0 errori, NON provato su iPad, nessun IPA): Impostazioni → «Formato a segnalini per tutti i documenti»
+   (chiave `segnaliniTutti`, SPENTO di default). Il formato si decide all'apertura (`segnaliniAttivo`: nome «segnalini» oppure interruttore). Un file senza blocchi
+   aperto con l'interruttore acceso, al primo salvataggio: scrittura completa (niente annotazioni vecchie miste ai blocchi) e PRIMA copia dell'originale accanto,
+   «<nome> (originale prima dei segnalini).pdf», mai sovrascritta; se la copia non riesce NON salva (modifiche nel diario di recupero). Da provare SOLO su una copia.
    PROSSIMO PASSO (da fare in chat nuova): Cristina prova più giri app↔Anteprima su «Segnalini», tratti a matita/pastello/acquerello,
    documento lungo con «segnalini» nel nome (file mandati dall'app File). Intanto Claude può fare da solo il punto 2b.
 3. **Binario B — app Tester** (cartella separata nel repository, IPA separato, bundle id diverso), quando Cristina vuole.
