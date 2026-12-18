@@ -4,7 +4,7 @@ Aggiornato da Claude a ogni consegna. Tenere questo file CORTO (obiettivo: sotto
 passate stanno in `docs/storico.md` (archivio: non rileggerlo, solo `grep` se serve il perché di una scelta).
 Contesto generale e vincoli di design: istruzioni del Progetto e file `stato-e-metodo-app-appunti.md` nel Progetto.
 
-## PUNTO DI RIPRESA (27/11/2026) — leggere subito dopo l'intestazione
+## PUNTO DI RIPRESA (27/11/2026; aggiornato 18/12) — leggere subito dopo l'intestazione
 Ultimo commit di codice: 5a03c15 (IPA consegnato; compila 0 errori). Dal 26/11 nessuna modifica di codice: solo prove su PDF generati da Claude in Python
 (script in `prove/segnalino/`) e salvati da Cristina con Anteprima/Markup di File (iPadOS 27.2.1).
 
@@ -148,9 +148,13 @@ Quando Cristina scrive «iniziamo con il prossimo passo», partire dal primo pun
    «Condividi o esporta» che conservi i blocchi; tratti con trama (matita, pastello, acquerello) oggi resi come forma piena.
    Poi punto 2b: estendere il formato a tutti i documenti (passaggio dei file vecchi con verifica).
    18/12: Cristina conferma che il ritaglio con la Pencil (commit 64a0d65, IPA e516cd5) FUNZIONA. Nessun codice nuovo dopo il 28/11.
+   18/12 sera: ESPORTA conserva i blocchi (commit 3e99917, compila 0 errori, DA PROVARE su iPad con IPA): nei documenti con «segnalini» nel nome,
+   «Condividi o esporta» → «Con le mie annotazioni» scrive nella copia i blocchi (tratti, foto, testi) al posto delle annotazioni, numerati come nella copia,
+   verificati; se la verifica fallisce l'esportazione dà errore e non consegna nulla. «Senza annotazioni» = copia senza blocchi (già così). Con una pagina
+   ruotata fra quelle scelte si ripiega sulle annotazioni di sempre. PAGINE RUOTATE: non fatte di proposito: tutta l'app (tele, riquadro `cropBox`, `PDFAggiunta`)
+   presuppone pagine non ruotate; oggi su pagina ruotata il salvataggio ripiega sulle annotazioni e i blocchi restano intatti. Servirebbe un lavoro su tutta l'app.
    PROSSIMO PASSO (da fare in chat nuova): Cristina prova più giri app↔Anteprima su «Segnalini», tratti a matita/pastello/acquerello,
-   documento lungo con «segnalini» nel nome (file mandati dall'app File). Intanto Claude può fare da solo: pagine ruotate,
-   «Condividi o esporta» che conservi i blocchi, poi punto 2b.
+   documento lungo con «segnalini» nel nome (file mandati dall'app File). Intanto Claude può fare da solo il punto 2b.
 3. **Binario B — app Tester** (cartella separata nel repository, IPA separato, bundle id diverso), quando Cristina vuole.
 4. Vecchi passi ancora validi (verifiche): quaderni, nuova pagina tirando oltre l'ultima, «Aggiungi pagina», finestra Esporta; Gigante che si allarga ai
    bordi; tema scuro schermata per schermata; esportazione dalla Libreria con intervallo pagine (da concordare).
