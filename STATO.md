@@ -148,7 +148,7 @@ Quando Cristina scrive «iniziamo con il prossimo passo», partire dal primo pun
    «Condividi o esporta» che conservi i blocchi; tratti con trama (matita, pastello, acquerello) oggi resi come forma piena.
    Poi punto 2b: estendere il formato a tutti i documenti (passaggio dei file vecchi con verifica).
    18/12: Cristina conferma che il ritaglio con la Pencil (commit 64a0d65, IPA e516cd5) FUNZIONA. Nessun codice nuovo dopo il 28/11.
-   18/12 sera: ESPORTA conserva i blocchi (commit 3e99917, compila 0 errori, DA PROVARE su iPad con IPA): nei documenti con «segnalini» nel nome,
+   18/12 sera: ESPORTA conserva i blocchi (commit 3e99917, IPA 139ce4b; VERIFICATO da Cristina su iPad il 19/12: «tutto bene»): nei documenti con «segnalini» nel nome,
    «Condividi o esporta» → «Con le mie annotazioni» scrive nella copia i blocchi (tratti, foto, testi) al posto delle annotazioni, numerati come nella copia,
    verificati; se la verifica fallisce l'esportazione dà errore e non consegna nulla. «Senza annotazioni» = copia senza blocchi (già così). Con una pagina
    ruotata fra quelle scelte si ripiega sulle annotazioni di sempre. PAGINE RUOTATE: non fatte di proposito: tutta l'app (tele, riquadro `cropBox`, `PDFAggiunta`)
