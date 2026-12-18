@@ -116,31 +116,6 @@ extension NotesModel {
 
     var formatoSegnalini: Bool { segnaliniAttivo && !segnaliniNonModificabili }
 
-    /// Prima di convertire un file che non aveva i blocchi, l'originale si conserva accanto, mai sovrascrivendo nulla.
-    /// ritorna false se non riesce (allora non si salva).
-    func conservaOriginaleAccanto(_ url: URL) -> Bool {
-        let fm = FileManager.default
-        let cartella = url.deletingLastPathComponent()
-        let base = url.deletingPathExtension().lastPathComponent
-        var n = 0
-        var destinazione: URL
-        repeat {
-            let nome = base + " (originale prima dei segnalini)" + (n == 0 ? "" : " \(n + 1)") + ".pdf"
-            destinazione = cartella.appendingPathComponent(nome)
-            n += 1
-        } while fm.fileExists(atPath: destinazione.path) && n < 100
-        guard !fm.fileExists(atPath: destinazione.path) else { return false }
-        var errore: NSError?
-        var riuscito = false
-        NSFileCoordinator().coordinate(readingItemAt: url, options: [], writingItemAt: destinazione, options: .forReplacing, error: &errore) { src, dst in
-            do { try fm.copyItem(at: src, to: dst); riuscito = true } catch { riuscito = false }
-        }
-        guard errore == nil, riuscito else { return false }
-        let a = (try? fm.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue
-        let b = (try? fm.attributesOfItem(atPath: destinazione.path)[.size] as? NSNumber)?.intValue
-        return a != nil && a == b
-    }
-
     /// Tratti della pagina in punti di pagina (origine in alto a sinistra), come per il salvataggio ad annotazioni
     func disegnoPagina(_ page: PDFPage) -> PKDrawing? {
         let box = page.bounds(for: .cropBox)

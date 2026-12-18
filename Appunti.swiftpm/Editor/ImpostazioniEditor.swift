@@ -83,7 +83,7 @@ struct ImpostazioniEditor: View {
                     .pickerStyle(.segmented)
                 }
                 Toggle("Formato a segnalini per tutti i documenti", isOn: $segnaliniTutti)
-                Text("Vale dalla prossima apertura di un file. Al primo salvataggio di un file vecchio l'originale resta accanto, con «originale prima dei segnalini» nel nome.")
+                Text("Vale dalla prossima apertura di un file.")
                     .font(AptTema.dettaglio).foregroundStyle(AptTema.testo2)
                 HStack { Text("Diagnosi (se l'app si chiude da sola)"); Spacer(); PulsanteDiagnosi() }
                 Button("Scarta i tratti non salvati") { chiediScarto = true }

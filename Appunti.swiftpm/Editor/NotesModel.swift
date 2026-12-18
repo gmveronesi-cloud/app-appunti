@@ -414,7 +414,6 @@ final class NotesModel: NSObject, ObservableObject, PDFPageOverlayViewProvider, 
     var oggettiSegnalini: [UUID: (numero: Int, chiave: String)] = [:]
     var segnaliniNonModificabili = false
     var segnaliniAttivo = false              // formato a segnalini per il documento aperto (deciso all'apertura)
-    var originaleDaConservare = false        // file senza blocchi che il primo salvataggio converte: prima si copia l'originale
     static let nomeDati = "AptDati"        // annotazione nascosta con il disegno modificabile
     static let nomeTratto = "AptTratto"    // annotazioni ink visibili (leggibili da altre app)
     static let chiaveDati = PDFAnnotationKey(rawValue: "/AptDati")
