@@ -144,7 +144,7 @@ Quando Cristina scrive «iniziamo con il prossimo passo», partire dal primo pun
    27/11 sera: secondo file rimandato riscritto DA CAPO da Anteprima (un solo flusso, una sola xref): blocchi intatti, foto uguale
    usata due volte = un solo XObject. Corretto «Ritaglia» immagine (commit 64a0d65): la Pencil ritaglia con qualsiasi strumento,
    tele disattivate finché il ritaglio è aperto — DA VERIFICARE sull'iPad (IPA non ancora generato).
-   RESTA DEL PUNTO 2: più giri app↔Anteprima sullo stesso file; documento lungo (peso e tempi); pagine ruotate; pagine aggiunte;
+   RESTA DEL PUNTO 2: più giri app↔Anteprima sullo stesso file; documento lungo (peso e tempi); pagine aggiunte (pagine ruotate: tolte dal piano 19/12);
    «Condividi o esporta» che conservi i blocchi; tratti con trama (matita, pastello, acquerello) oggi resi come forma piena.
    Poi punto 2b: estendere il formato a tutti i documenti (passaggio dei file vecchi con verifica).
    18/12: Cristina conferma che il ritaglio con la Pencil (commit 64a0d65, IPA e516cd5) FUNZIONA. Nessun codice nuovo dopo il 28/11.
