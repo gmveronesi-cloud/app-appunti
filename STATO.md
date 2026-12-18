@@ -147,6 +147,10 @@ Quando Cristina scrive «iniziamo con il prossimo passo», partire dal primo pun
    RESTA DEL PUNTO 2: più giri app↔Anteprima sullo stesso file; documento lungo (peso e tempi); pagine ruotate; pagine aggiunte;
    «Condividi o esporta» che conservi i blocchi; tratti con trama (matita, pastello, acquerello) oggi resi come forma piena.
    Poi punto 2b: estendere il formato a tutti i documenti (passaggio dei file vecchi con verifica).
+   18/12: Cristina conferma che il ritaglio con la Pencil (commit 64a0d65, IPA e516cd5) FUNZIONA. Nessun codice nuovo dopo il 28/11.
+   PROSSIMO PASSO (da fare in chat nuova): Cristina prova più giri app↔Anteprima su «Segnalini», tratti a matita/pastello/acquerello,
+   documento lungo con «segnalini» nel nome (file mandati dall'app File). Intanto Claude può fare da solo: pagine ruotate,
+   «Condividi o esporta» che conservi i blocchi, poi punto 2b.
 3. **Binario B — app Tester** (cartella separata nel repository, IPA separato, bundle id diverso), quando Cristina vuole.
 4. Vecchi passi ancora validi (verifiche): quaderni, nuova pagina tirando oltre l'ultima, «Aggiungi pagina», finestra Esporta; Gigante che si allarga ai
    bordi; tema scuro schermata per schermata; esportazione dalla Libreria con intervallo pagine (da concordare).
