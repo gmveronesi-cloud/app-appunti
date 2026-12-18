@@ -285,8 +285,18 @@ extension NotesModel {
     func esportaPagine(_ indici: [Int], conAnnotazioni: Bool = true, suffisso: String? = "pagine scelte", fine: @escaping (URL?) -> Void) {
         guard let document else { fine(nil); return }
         let nuovo = PDFDocument()
+        // Documento a segnalini: l'esportazione con le annotazioni conserva i blocchi (tratti, foto e testi nel contenuto delle pagine,
+        // riapribili dall'app). Con una pagina ruotata il formato non è ancora gestito: si ripiega sulle annotazioni di sempre.
+        let conSegnalini = formatoSegnalini && conAnnotazioni && !indici.contains { (document.page(at: $0)?.rotation ?? 0) % 360 != 0 }
+        let tagSegnalini = Self.nuovoTagSegnalini()
+        var lavoriSegnalini: [LavoroPagina] = []
         for i in indici.sorted() {
             guard let page = document.page(at: i), let copia = page.copy() as? PDFPage else { continue }
+            if conSegnalini {
+                lavoriSegnalini.append(lavoroEsportazione(pagina: page, nuovoIndice: nuovo.pageCount, tag: tagSegnalini))
+                nuovo.insert(copia, at: nuovo.pageCount)
+                continue
+            }
             let box = copia.bounds(for: .cropBox)
             let d = istantanea(page)
             var voci: [(Date, PDFAnnotation)] = []
@@ -318,6 +328,19 @@ extension NotesModel {
                     do { try dati.write(to: url, options: .atomic) } catch { errore = "Errore di scrittura: \(error.localizedDescription)" }
                 } else {
                     errore = "Non riesco a preparare il PDF."
+                }
+                // Blocchi a segnalini in fondo al file nuovo, verificati: se qualcosa non torna non si consegna un file senza disegni
+                if errore == nil, !lavoriSegnalini.isEmpty {
+                    let totale = nuovo.pageCount
+                    do {
+                        let s = try ScritturaSegnalini.applica(url: url, lavori: lavoriSegnalini, congela: true, marcatore: nil) {
+                            PDFDocument(url: url)?.pageCount == totale
+                        }
+                        Diagnostica.nota("esporta-segnalini", "\(s.pagine) pagine, \(s.byte.count) byte aggiunti")
+                    } catch {
+                        try? FileManager.default.removeItem(at: url)
+                        errore = "Esportazione con i segnalini non riuscita: \(error)"
+                    }
                 }
             }
             Diagnostica.nota("esporta-fine", errore == nil ? "ok" : "ERRORE")

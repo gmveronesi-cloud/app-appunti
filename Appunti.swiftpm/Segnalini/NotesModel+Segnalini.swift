@@ -142,6 +142,16 @@ extension NotesModel {
         return LavoroSegnalini(pagine: pagine, elementiImmagine: elementi)
     }
 
+    /// Esportazione di una parte del documento: il blocco di una pagina, numerata come sarà nella copia (`nuovoIndice`).
+    /// Il file è nuovo: le foto si scrivono tutte da capo (`riusa: false`). `tag` è lo stesso per tutte le pagine dell'esportazione.
+    func lavoroEsportazione(pagina page: PDFPage, nuovoIndice: Int, tag: String) -> LavoroPagina {
+        lavoroPagina(indice: nuovoIndice, page: page, tag: tag, riusa: false).0
+    }
+
+    static func nuovoTagSegnalini() -> String {
+        String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(4))
+    }
+
     private func lavoroPagina(indice: Int, page: PDFPage, tag: String, riusa: Bool) -> (LavoroPagina, [String: [UUID]]) {
         let box = page.bounds(for: .cropBox)
         let tratti = disegnoPagina(page)?.strokes ?? []
