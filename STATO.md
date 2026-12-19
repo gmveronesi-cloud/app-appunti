@@ -46,15 +46,16 @@ app «PDF senza annotazioni» (= togliere il blocco); se un file manca o è stat
 foto a 8 bit (consegnata, NON verificata: serve una foto nuova in un documento nuovo).
 
 ## SESSIONE DEL 19/12/2026 — stato per ripartire (dettaglio e ragionamenti: `docs/storico.md`, sezione «Sessione del 19/12/2026»)
-Ultimo commit di codice: 79d4627 (IPA 79d4627 consegnato, compila 0 errori). Cristina ha provato fino al lazo con tratti spostati; l'ultimo IPA (annulla corretto) NON è ancora provato.
-**Consegnato e verificato da Cristina:** Vassoio (X e condividi con area di tocco 44 pt) «ok»; cambio spessore del lazo «sistemata».
-**Consegnato, DA VERIFICARE sull'iPad (nell'IPA 79d4627):**
-1. Lazo su tratti vecchi: sposta, ridimensiona (anche molto piccolo: colore e visibilità), ruota; poi ANNULLA e RIPETI (nel registro Diagnosi: «da togliere N, da rimettere N»). Se qualcosa non torna con gomma, contorno o salvataggio dei tratti ridimensionati, controllare i punti del codice che leggono `path` senza applicare `transform`.
-2. Vista doppia legata alla scheda (A|B → C → di nuovo A; uscire in Libreria e riaprire; chiudere e riaprire l'app; cambiare file a sinistra dal selettore mantiene la vista doppia).
-3. Cambio strumento in un riquadro e scrittura immediata nell'altro: primo tratto con la penna giusta.
-4. Tastiera grande + Rinomina e Testo a tutto schermo (testo e Annulla/Salva in alto, tastiera in basso): apertura con tutto selezionato, tocco per mettere il cursore, selezione, scorrimento, trascinamento del cursore tenendo premuto un tasto (~0,45 s). Le ricerche usano ancora il campo finto (scrive in fondo): estendere il campo vivo se Cristina lo chiede.
+Ultimo commit di codice: 79d4627 (IPA 79d4627 consegnato, compila 0 errori). **Cristina ha provato TUTTO sull'iPad (19/12, ore 15:42) e funziona tutto.**
+**Consegnato e VERIFICATO da Cristina (tutto «funziona»):**
+1. Vassoio: X e condividi con area di tocco 44 pt.
+2. Lazo su tratti vecchi: spostamento, ridimensionamento (anche molto piccolo: colore e visibilità), rotazione, spessore invariato, annulla e ripeti.
+3. Vista doppia legata alla scheda (A|B → C → di nuovo A; uscita in Libreria e riapertura; chiusura e riapertura dell'app; cambio file a sinistra dal selettore).
+4. Cambio strumento in un riquadro e scrittura immediata nell'altro (penna giusta al primo tratto).
+5. Tastiera grande + Rinomina e Testo a tutto schermo (testo e Annulla/Salva in alto, tastiera in basso), tutto selezionato all'apertura, cursore, selezione, scorrimento, trascinamento del cursore tenendo premuto un tasto.
+Nessun problema aperto sul codice. Le ricerche (PDF e selettore documento) usano ancora il campo finto della tastiera (scrive in fondo): estendere il campo vivo solo se Cristina lo chiede.
 **Decisioni di Cristina del 19/12 (valide):** vista doppia per scheda con memoria lunga e salvata; niente apertura automatica dell'«ultimo file a lato»; tastiera a tutto schermo con testo in alto separato; nessuna copia di sicurezza automatica né copia dell'originale accanto al file; lavoro sulle pagine ruotate tolto dal piano; interruttore «Formato a segnalini per tutti i documenti» resta spento di default; binario B (Tester) solo con motore proprio completo, in futuro.
-**Prossimi passi:** (a) raccogliere l'esito delle verifiche sopra e correggere; (b) punto 2 di «Prossimi passi» (più giri app↔Anteprima su «Segnalini», tratti a matita/pastello/acquerello, documento lungo); (c) in sospeso: mostrare il commit installato in Impostazioni e nel rapporto (offerto, non approvato).
+**Prossimi passi:** (a) aspettare nuove richieste o segnalazioni di Cristina (in caso di problema: rapporto «Diagnosi»); (b) punto 2 di «Prossimi passi» (più giri app↔Anteprima su «Segnalini», tratti a matita/pastello/acquerello, documento lungo); (c) in sospeso: mostrare il commit installato in Impostazioni e nel rapporto (offerto, non approvato).
 **Metodo di lavoro valido anche per la prossima chat:** regola di chiusura «genero ipa?» (solo con «ok»/«vai» si genera: workflow `pacchetto.yml` con `workflow_dispatch` via API con header `Content-Type: application/json`, poi ramo `ipa`); esito compilazione sul ramo `esiti` (`git fetch origin +esiti:refs/remotes/origin/esiti`, `git show origin/esiti:riassunto.txt`, prima riga = commit); quando un problema non si capisce dal codice, chiedere il rapporto «Diagnosi» invece di tirare a indovinare.
 
 ## Come si lavora (metodo in vigore)
