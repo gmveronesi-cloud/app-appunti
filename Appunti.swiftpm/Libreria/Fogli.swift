@@ -158,7 +158,7 @@ struct AptRenameSheet: View {
             },
             annulla: { store.renaming = nil }
         )
-        .presentationDetents([.height(470)])
+        .dimensioneTastiera(600)
         .aptPannello()
     }
 }

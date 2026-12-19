@@ -1,9 +1,32 @@
-// Tastiera nostra, tutta in SwiftUI. In Swift Playgrounds la tastiera di sistema non compare,
-// quindi i campi di testo dell'app non usano TextField: mostrano il testo con AptCampo
-// e si scrive con AptTastiera. Il testo si aggiunge e si cancella sempre in fondo (niente cursore mobile).
+// Tastiera nostra, tutta in SwiftUI (tasti grandi come quella di iPad).
+// Due modi di scrittura:
+// - campo VIVO (AptCampoVivo + AptCampoControllo): un vero campo di testo di UIKit, senza la tastiera di sistema, con cursore,
+//   selezione, scorrimento e menu copia/incolla. La tastiera scrive nel punto del cursore. Tenendo premuto un tasto della tastiera
+//   il cursore si sposta trascinando il dito (come il trackpad della tastiera di iPad). Usato da Rinomina e Testo.
+// - campo FINTO (AptCampo): mostra il testo e si scrive sempre in fondo. Usato dalle ricerche.
 import SwiftUI
+import UIKit
 
 private enum PaginaTastiera { case lettere, simboli }
+
+/// Misure dei tasti (grandi, come la tastiera di iPad)
+private enum MisureTastiera {
+    static let altezza: CGFloat = 66
+    static let spazio: CGFloat = 8
+    static let carattere: CGFloat = 26
+    static let lato: CGFloat = 112          // cancella, maiuscolo, «#+=»
+    static let invio: CGFloat = 170
+    static let nascondi: CGFloat = 90
+}
+
+private struct ChiaveTrackpad: EnvironmentKey { static let defaultValue = false }
+private extension EnvironmentValues {
+    /// Vero mentre si sposta il cursore tenendo premuto: i tasti si svuotano
+    var aptTrackpad: Bool {
+        get { self[ChiaveTrackpad.self] }
+        set { self[ChiaveTrackpad.self] = newValue }
+    }
+}
 
 // MARK: Aspetto dei tasti
 
@@ -12,13 +35,14 @@ private struct AspettoTasto: ViewModifier {
     var acceso = false
     var accento = false
     var premuto = false
+    @Environment(\.aptTrackpad) private var trackpad
 
     func body(content: Content) -> some View {
         content
-            .font(.system(size: 22))
+            .font(.system(size: MisureTastiera.carattere))
             .lineLimit(1)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .foregroundStyle(primo)
+            .frame(maxWidth: .infinity, minHeight: MisureTastiera.altezza)
+            .foregroundStyle(trackpad ? Color.clear : primo)
             .background(RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous).fill(sfondo))
             .shadow(color: AptTema.linea, radius: 0, x: 0, y: 1)
             .contentShape(Rectangle())
@@ -45,6 +69,87 @@ private struct StileTasto: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .modifier(AspettoTasto(scuro: scuro, accento: accento, premuto: configuration.isPressed))
+    }
+}
+
+// Tasto che scrive al rilascio; tenendolo premuto (circa mezzo secondo) passa al «trackpad»: il dito trascina il cursore.
+@MainActor private final class StatoTocco {
+    var inizio: CGPoint?
+    var ultimo: CGPoint = .zero
+    var riferimento: CGPoint = .zero
+    var attesa: Task<Void, Never>?
+    var cursore = false
+    var annullato = false
+}
+
+private struct TastoGesto<Contenuto: View>: View {
+    var scuro = false
+    var cursoreAbilitato = true
+    let tocco: () -> Void
+    /// Passi del cursore: (orizzontali, verticali)
+    let sposta: (Int, Int) -> Void
+    let modo: (Bool) -> Void
+    @ViewBuilder let contenuto: () -> Contenuto
+    @State private var premuto = false
+    @State private var st = StatoTocco()
+
+    private let passoX: CGFloat = 14
+    private let passoY: CGFloat = 30
+
+    var body: some View {
+        contenuto()
+            .modifier(AspettoTasto(scuro: scuro, premuto: premuto))
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .onChanged { v in
+                        if st.inizio == nil {
+                            st.inizio = v.startLocation
+                            st.ultimo = v.startLocation
+                            st.annullato = false
+                            st.cursore = false
+                            premuto = true
+                            if cursoreAbilitato {
+                                st.attesa = Task { @MainActor in
+                                    try? await Task.sleep(nanoseconds: 450_000_000)
+                                    if Task.isCancelled || st.annullato || st.inizio == nil { return }
+                                    st.cursore = true
+                                    st.riferimento = st.ultimo
+                                    premuto = false
+                                    modo(true)
+                                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                }
+                            }
+                        }
+                        st.ultimo = v.location
+                        if st.cursore {
+                            let dx = v.location.x - st.riferimento.x
+                            let dy = v.location.y - st.riferimento.y
+                            let px = Int((dx / passoX).rounded(.towardZero))
+                            let py = Int((dy / passoY).rounded(.towardZero))
+                            if px != 0 || py != 0 {
+                                sposta(px, py)
+                                st.riferimento.x += CGFloat(px) * passoX
+                                st.riferimento.y += CGFloat(py) * passoY
+                            }
+                        } else if let i = st.inizio, hypot(v.location.x - i.x, v.location.y - i.y) > 16 {
+                            st.annullato = true
+                            st.attesa?.cancel()
+                            premuto = false
+                        }
+                    }
+                    .onEnded { _ in
+                        st.attesa?.cancel()
+                        if st.cursore {
+                            modo(false)
+                        } else if !st.annullato {
+                            tocco()
+                        }
+                        st.inizio = nil
+                        st.cursore = false
+                        premuto = false
+                    }
+            )
+            .onDisappear { st.attesa?.cancel() }
     }
 }
 
@@ -95,9 +200,12 @@ struct AptTastiera: View {
     var autoMaiuscola = false
     /// true = il tasto grande scrive «a capo» invece di confermare (la conferma sta altrove)
     var multiriga = false
+    /// Campo vivo: se c'è, si scrive nel punto del cursore e il cursore si sposta tenendo premuti i tasti
+    var controllo: AptCampoControllo? = nil
     let onInvio: () -> Void
     var onNascondi: (() -> Void)? = nil
 
+    @State private var cursoreAttivo = false
     @State private var pagina: PaginaTastiera = .lettere
     @State private var maiuscolo = false
     @State private var bloccato = false
@@ -112,26 +220,27 @@ struct AptTastiera: View {
     private let sim3 = ["*", "~", "€", "$", "<", ">", "[", "]", "{", "}"]
 
     var body: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 6) {
+        VStack(spacing: MisureTastiera.spazio) {
+            HStack(spacing: MisureTastiera.spazio) {
                 riga(cifre)
-                TastoCancella(azione: cancella).frame(width: 84)
+                TastoCancella(azione: cancella).frame(width: MisureTastiera.lato)
             }
             if pagina == .lettere {
-                riga(riga1).padding(.trailing, 90)
-                riga(riga2).padding(.trailing, 90)
-                HStack(spacing: 6) {
-                    tastoMaiuscolo.frame(width: 84)
+                riga(riga1).padding(.trailing, rientro)
+                riga(riga2).padding(.trailing, rientro)
+                HStack(spacing: MisureTastiera.spazio) {
+                    tastoMaiuscolo.frame(width: MisureTastiera.lato)
                     riga(riga3)
                 }
                 fondoLettere
             } else {
-                riga(sim1).padding(.trailing, 90)
-                riga(sim2).padding(.trailing, 90)
-                riga(sim3).padding(.trailing, 90)
+                riga(sim1).padding(.trailing, rientro)
+                riga(sim2).padding(.trailing, rientro)
+                riga(sim3).padding(.trailing, rientro)
                 fondoSimboli
             }
         }
+        .environment(\.aptTrackpad, cursoreAttivo)
         .padding(8)
         .background(AptTema.scrivania.ignoresSafeArea(edges: .bottom))
         .onAppear {
@@ -141,15 +250,22 @@ struct AptTastiera: View {
 
     // MARK: Righe
 
+    /// Spazio a destra delle righe sotto i numeri, allineate al tasto cancella
+    private var rientro: CGFloat { MisureTastiera.lato + MisureTastiera.spazio }
+
     private func riga(_ t: [String]) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: MisureTastiera.spazio) {
             ForEach(t, id: \.self) { k in tasto(k) }
         }
     }
 
     private func tasto(_ k: String) -> some View {
-        Button { scrivi(aspetto(k)) } label: { Text(aspetto(k)) }
-            .buttonStyle(StileTasto())
+        TastoGesto(cursoreAbilitato: controllo != nil,
+                   tocco: { scrivi(aspetto(k)) },
+                   sposta: { controllo?.muovi(orizzontale: $0, verticale: $1) },
+                   modo: { cursoreAttivo = $0 }) {
+            Text(aspetto(k))
+        }
     }
 
     private var tastoMaiuscolo: some View {
@@ -171,11 +287,11 @@ struct AptTastiera: View {
     }
 
     private var fondoLettere: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: MisureTastiera.spazio) {
             Button("#+=") { pagina = .simboli }
                 .buttonStyle(StileTasto(scuro: true))
-                .frame(width: 84)
-            HStack(spacing: 6) {
+                .frame(width: MisureTastiera.lato)
+            HStack(spacing: MisureTastiera.spazio) {
                 ForEach(accenti, id: \.self) { k in tasto(k) }
             }
             spazio
@@ -185,10 +301,10 @@ struct AptTastiera: View {
     }
 
     private var fondoSimboli: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: MisureTastiera.spazio) {
             Button("abc") { pagina = .lettere }
                 .buttonStyle(StileTasto(scuro: true))
-                .frame(width: 84)
+                .frame(width: MisureTastiera.lato)
             spazio
             invio
             nascondi
@@ -196,10 +312,12 @@ struct AptTastiera: View {
     }
 
     private var spazio: some View {
-        Button { scrivi(" ") } label: {
-            Text("spazio").font(.system(size: 16)).foregroundStyle(AptTema.testo2)
+        TastoGesto(cursoreAbilitato: controllo != nil,
+                   tocco: { scrivi(" ") },
+                   sposta: { controllo?.muovi(orizzontale: $0, verticale: $1) },
+                   modo: { cursoreAttivo = $0 }) {
+            Text("spazio").font(.system(size: 18))
         }
-        .buttonStyle(StileTasto())
     }
 
     private var invio: some View {
@@ -207,14 +325,14 @@ struct AptTastiera: View {
             if multiriga { scrivi("\n") } else { onInvio() }
         }
             .buttonStyle(StileTasto(accento: true))
-            .frame(width: 130)
+            .frame(width: MisureTastiera.invio)
     }
 
     @ViewBuilder private var nascondi: some View {
         if let chiudi = onNascondi {
             Button { chiudi() } label: { Image(systemName: "keyboard.chevron.compact.down") }
                 .buttonStyle(StileTasto(scuro: true))
-                .frame(width: 70)
+                .frame(width: MisureTastiera.nascondi)
                 .accessibilityLabel("Nascondi la tastiera")
         }
     }
@@ -226,17 +344,23 @@ struct AptTastiera: View {
     }
 
     private func scrivi(_ s: String) {
-        if tutto {
-            testo = ""
-            tutto = false
+        if let c = controllo {
+            c.inserisci(s)
+        } else {
+            if tutto {
+                testo = ""
+                tutto = false
+            }
+            testo += s
         }
-        testo += s
         if maiuscolo && !bloccato { maiuscolo = false }
         if s == "\n" && autoMaiuscola { maiuscolo = true }
     }
 
     private func cancella() {
-        if tutto {
+        if let c = controllo {
+            c.cancella()
+        } else if tutto {
             testo = ""
             tutto = false
         } else if !testo.isEmpty {
@@ -286,6 +410,143 @@ private struct AptCursore: View {
     }
 }
 
+// MARK: Campo vivo (vero campo di testo UIKit, senza tastiera di sistema)
+
+/// Tiene il campo e il suo testo: la tastiera nostra scrive qui, nel punto del cursore.
+final class AptCampoControllo: ObservableObject {
+    @Published var testo: String
+    /// All'apertura il testo è tutto selezionato (il primo tasto lo sostituisce; un tocco toglie la selezione)
+    let selezionaTutto: Bool
+    weak var vista: UITextView?
+
+    init(testo: String, selezionaTutto: Bool = true) {
+        self.testo = testo
+        self.selezionaTutto = selezionaTutto
+    }
+
+    private func sincronizza() {
+        if let v = vista, v.text != testo { testo = v.text }
+    }
+
+    func inserisci(_ s: String) {
+        guard let v = vista else { testo += s; return }
+        if !v.isFirstResponder { v.becomeFirstResponder() }
+        v.insertText(s)
+        sincronizza()
+        v.scrollRangeToVisible(v.selectedRange)
+    }
+
+    func cancella() {
+        guard let v = vista else { if !testo.isEmpty { testo.removeLast() }; return }
+        if !v.isFirstResponder { v.becomeFirstResponder() }
+        v.deleteBackward()
+        sincronizza()
+        v.scrollRangeToVisible(v.selectedRange)
+    }
+
+    /// Sposta il cursore di qualche caratteri a destra/sinistra e di qualche righe in giù/su (toglie la selezione)
+    func muovi(orizzontale: Int, verticale: Int) {
+        guard let v = vista, let r = v.selectedTextRange, orizzontale != 0 || verticale != 0 else { return }
+        var pos: UITextPosition = (orizzontale < 0 || (orizzontale == 0 && verticale < 0)) ? r.start : r.end
+        if verticale != 0 {
+            let dir: UITextLayoutDirection = verticale > 0 ? .down : .up
+            if let n = v.position(from: pos, in: dir, offset: abs(verticale)) {
+                pos = n
+            } else {
+                pos = verticale > 0 ? v.endOfDocument : v.beginningOfDocument
+            }
+        }
+        if orizzontale != 0 {
+            let a = v.offset(from: v.beginningOfDocument, to: pos)
+            let tot = v.offset(from: v.beginningOfDocument, to: v.endOfDocument)
+            let n = max(0, min(tot, a + orizzontale))
+            if let p = v.position(from: v.beginningOfDocument, offset: n) { pos = p }
+        }
+        v.selectedTextRange = v.textRange(from: pos, to: pos)
+        v.scrollRangeToVisible(v.selectedRange)
+    }
+}
+
+struct AptCampoVivo: UIViewRepresentable {
+    @ObservedObject var controllo: AptCampoControllo
+    var corpo: CGFloat = 20
+    var multiriga = false
+    /// Invio da tastiera fisica in un campo a riga singola
+    var onInvio: () -> Void = {}
+
+    func makeCoordinator() -> Coordinatore { Coordinatore(self) }
+
+    func makeUIView(context: Context) -> UITextView {
+        let v = UITextView()
+        v.delegate = context.coordinator
+        v.backgroundColor = .clear
+        v.textContainerInset = .zero
+        v.textContainer.lineFragmentPadding = 0
+        v.font = .systemFont(ofSize: corpo)
+        v.textColor = UIColor(AptTema.testo)
+        v.tintColor = UIColor(AptTema.accento)
+        v.autocorrectionType = .no
+        v.spellCheckingType = .no
+        v.autocapitalizationType = .none
+        v.smartQuotesType = .no
+        v.smartDashesType = .no
+        v.alwaysBounceVertical = false
+        // Nessuna tastiera di sistema: scrive la nostra
+        v.inputView = UIView(frame: .zero)
+        v.inputAssistantItem.leadingBarButtonGroups = []
+        v.inputAssistantItem.trailingBarButtonGroups = []
+        v.text = controllo.testo
+        controllo.vista = v
+        let tutto = controllo.selezionaTutto
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak v] in
+            guard let v else { return }
+            v.becomeFirstResponder()
+            if tutto {
+                v.selectedTextRange = v.textRange(from: v.beginningOfDocument, to: v.endOfDocument)
+            } else {
+                v.selectedTextRange = v.textRange(from: v.endOfDocument, to: v.endOfDocument)
+            }
+        }
+        return v
+    }
+
+    func updateUIView(_ v: UITextView, context: Context) {
+        context.coordinator.genitore = self
+        if v.font?.pointSize != corpo { v.font = .systemFont(ofSize: corpo) }
+    }
+
+    final class Coordinatore: NSObject, UITextViewDelegate {
+        var genitore: AptCampoVivo
+        init(_ g: AptCampoVivo) { genitore = g }
+
+        func textViewDidChange(_ t: UITextView) {
+            if genitore.controllo.testo != t.text { genitore.controllo.testo = t.text }
+        }
+
+        func textView(_ t: UITextView, shouldChangeTextIn range: NSRange, replacementText s: String) -> Bool {
+            guard !genitore.multiriga, s.contains("\n") else { return true }
+            if s == "\n" {
+                genitore.onInvio()
+            } else {
+                // testo incollato su più righe in un campo a riga singola: le righe diventano spazi
+                t.insertText(s.replacingOccurrences(of: "\n", with: " "))
+            }
+            return false
+        }
+    }
+}
+
+extension View {
+    /// Foglio con la tastiera grande: largo come una pagina (iPadOS 18+) e alto `altezza`
+    @ViewBuilder func dimensioneTastiera(_ altezza: CGFloat) -> some View {
+        if #available(iOS 18.0, *) {
+            self.presentationSizing(.page).presentationDetents([.height(altezza)])
+        } else {
+            self.presentationDetents([.height(altezza)])
+        }
+    }
+}
+
 // MARK: Finestra «Rinomina» con la nostra tastiera
 
 struct AptRinomina: View {
@@ -293,15 +554,14 @@ struct AptRinomina: View {
     let salva: (String) -> Void
     let annulla: () -> Void
     let multiriga: Bool
-    @State private var testo: String
-    @State private var tutto = true
+    @StateObject private var campo: AptCampoControllo
 
     init(titolo: String, nome: String, multiriga: Bool = false, salva: @escaping (String) -> Void, annulla: @escaping () -> Void) {
         self.titolo = titolo
         self.multiriga = multiriga
         self.salva = salva
         self.annulla = annulla
-        _testo = State(initialValue: nome)
+        _campo = StateObject(wrappedValue: AptCampoControllo(testo: nome))
     }
 
     var body: some View {
@@ -311,22 +571,22 @@ struct AptRinomina: View {
                 HStack {
                     Button("Annulla") { annulla() }
                     Spacer()
-                    Button("Salva") { salva(testo) }.fontWeight(.semibold)
+                    Button("Salva") { salva(campo.testo) }.fontWeight(.semibold)
                 }
             }
             .padding(.horizontal, 16)
             .frame(height: 52)
-            AptCampo(testo: testo, tutto: tutto, multiriga: multiriga)
-                .font(.system(size: 20))
-                .padding(.horizontal, 12)
-                .padding(.vertical, multiriga ? 10 : 0)
-                .frame(height: multiriga ? 118 : 46, alignment: .top)
+            AptCampoVivo(controllo: campo, corpo: 22, multiriga: multiriga, onInvio: { salva(campo.testo) })
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(height: multiriga ? 130 : 84)
                 .background(RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous).fill(AptTema.scrivania))
                 .padding(.horizontal, 16)
                 .padding(.bottom, 14)
-            AptTastiera(testo: $testo, tutto: $tutto, titoloInvio: multiriga ? "A capo" : "Salva", autoMaiuscola: true,
-                        multiriga: multiriga, onInvio: { salva(testo) })
+            AptTastiera(testo: $campo.testo, tutto: .constant(true), titoloInvio: multiriga ? "A capo" : "Salva", autoMaiuscola: true,
+                        multiriga: multiriga, controllo: campo, onInvio: { salva(campo.testo) })
         }
         .background(AptTema.carta)
+        .ignoresSafeArea(.keyboard)
     }
 }

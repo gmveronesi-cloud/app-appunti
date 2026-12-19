@@ -200,7 +200,7 @@ struct EditorView: View {
                 salva: { mostraRinomina = false; rinomina($0) },
                 annulla: { mostraRinomina = false }
             )
-            .presentationDetents([.height(470)])
+            .dimensioneTastiera(600)
             .aptPannello()
         }
         .sheet(isPresented: $mostraSposta) {
@@ -354,7 +354,7 @@ struct EditorView: View {
                 salva: { modelloAttivo.confermaTesto(b, $0, corpo: $1) },
                 annulla: { modelloAttivo.bozzaTesto = nil }
             )
-            .presentationDetents([.height(630)])
+            .dimensioneTastiera(730)
             .aptPannello()
         }
     }
