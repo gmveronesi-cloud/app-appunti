@@ -1,0 +1,6 @@
+commit: 5d11c5300df29fb20612edaafd44ff4440d3e456
+-rw-r--r--  1 runner  staff  2624355 Dec 19 16:01 Appunti.ipa
+  "CFBundleIdentifier" => "it.cristina.appunti"
+  "CFBundleShortVersionString" => "1.0"
+  "CFBundleVersion" => "1"
+  "MinimumOSVersion" => "17.0"
