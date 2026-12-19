@@ -38,7 +38,13 @@ extension LazoSelezione {
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        // Togliere i tratti scelti dalla tela è solo preparazione: non deve entrare da solo nell'annulla. Se lo facesse su un tratto mai
+        // toccato da quando si è aperto il documento (nessuna fotografia di partenza), a fine gesto l'annulla conoscerebbe solo i tratti
+        // spostati e non gli originali: annullando, il tratto spariva. Il passo si registra una volta sola, a fine gesto (`confermaModifica`).
+        let eraCaricando = model?.caricando ?? false
+        model?.caricando = true
         tela.drawing = PKDrawing(strokes: resto)
+        model?.caricando = eraCaricando
         if selezioneLayer.superlayer === tela.layer {
             tela.layer.insertSublayer(strato, below: selezioneLayer)
         } else {
