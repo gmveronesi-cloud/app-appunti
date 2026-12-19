@@ -127,6 +127,8 @@ struct EditorView: View {
             // Solo se il lato cambia davvero: a ogni tocco normale non deve succedere nulla
             model.quandoToccato = { if latoAttivo != .principale { latoAttivo = .principale } }
             secondario.quandoToccato = { if latoAttivo != .secondario { latoAttivo = .secondario } }
+            // Aprendo un documento che aveva la vista doppia accesa, si ritrova con il suo file a lato
+            ripristinaDoppia(per: attivo)
         }
         .onChange(of: attivo.chiave) { _, _ in ricerca.azzera() }
         .onChange(of: latoAttivo) { _, _ in
@@ -798,11 +800,33 @@ struct EditorView: View {
         }
     }
 
-    private func vai(a d: AptDoc) {
+    /// `mantenendoDoppia`: il riquadro di sinistra cambia file DENTRO la vista doppia (scelta dal selettore): il file a lato resta e
+    /// diventa anche il partner della nuova scheda
+    private func vai(a d: AptDoc, mantenendoDoppia: Bool = false) {
         guard d.chiave != attivo.chiave else { return }
         conConferma {
             model.salvaSeModificato()
             ricordaPaginaPrincipale()
+            if mantenendoDoppia, vistaDoppia {
+                let vecchio = attivo.chiave
+                let vecchioId = attivo.id
+                let partner = docSecondario?.chiave
+                store.doppiaAcceso.insert(vecchio)
+                if let partner { store.partnerDoppia[vecchio] = partner; store.partnerDoppia[d.chiave] = partner }
+                store.doppiaAcceso.insert(d.chiave)
+                if docSecondario?.id == d.id { secondario.salvaSeModificato() }
+                liberaSeSecondario(d)
+                attivo = d
+                latoAttivo = .principale
+                if d.id == vecchioId {
+                    let p = store.ultimaPagina[d.chiave] ?? model.paginaCorrente
+                    ripristinaPrincipale = true
+                    model.vaiAPaginaQuandoPronto(p) { ripristinaPrincipale = false }
+                } else {
+                    apriPrincipale(d)
+                }
+                return
+            }
             // La vista doppia appartiene alla scheda che si lascia: si ricorda e si chiude; la nuova scheda ha la sua (o nessuna)
             sospendiDoppia()
             if d.id == attivo.id {
@@ -857,8 +881,8 @@ struct EditorView: View {
         let esegui = {
             if eraAttiva { model.salvaSeModificato(); ricordaPaginaPrincipale() }
             store.schede.remove(at: i)
-            store.doppiaAcceso.remove(d.chiave)
-            store.partnerDoppia[d.chiave] = nil
+            // La memoria della vista doppia di questa scheda resta (se riapri il file la ritrovi); si toglie solo dove era LEI il partner
+            store.partnerDoppia = store.partnerDoppia.filter { $0.value != d.chiave }
             guard eraAttiva else { return }
             if store.schede.isEmpty {
                 model.close()
@@ -880,7 +904,7 @@ struct EditorView: View {
             model.salvaSeModificato()
             ricordaPaginaPrincipale()
             model.close()
-            chiudiSecondario()
+            sospendiDoppia()
             dismiss()
         }
     }
@@ -924,7 +948,7 @@ struct EditorView: View {
             apriSecondario(schedaLibera(per: d))
         case .principale:
             if attivo.id == d.id { return }
-            vai(a: schedaLibera(per: d))
+            vai(a: schedaLibera(per: d), mantenendoDoppia: vistaDoppia)
         }
     }
 
@@ -935,8 +959,7 @@ struct EditorView: View {
             vistaDoppia = true
             latoAttivo = .principale
             // A lato torna la scheda che QUESTA scheda aveva nella sua vista doppia (se c'è ancora); altrimenti il riquadro resta vuoto
-            if let pc = store.partnerDoppia[attivo.chiave], pc != attivo.chiave,
-               let p = store.schede.first(where: { $0.chiave == pc }) {
+            if let pc = store.partnerDoppia[attivo.chiave], pc != attivo.chiave, let p = schedaPartner(pc) {
                 apriSecondario(p, attivandolo: false)
             }
         }
@@ -1005,10 +1028,22 @@ struct EditorView: View {
         vistaDoppia = true
         latoAttivo = .principale
         secondario.allineaStrumenti(da: model)
-        if let pc = store.partnerDoppia[d.chiave], pc != d.chiave,
-           let p = store.schede.first(where: { $0.chiave == pc }) {
+        if let pc = store.partnerDoppia[d.chiave], pc != d.chiave, let p = schedaPartner(pc) {
             apriSecondario(p, attivandolo: false)
         }
+    }
+
+    /// La scheda a lato ricordata: se non è più fra le schede aperte ma il file esiste ancora, si riapre
+    private func schedaPartner(_ chiave: String) -> AptDoc? {
+        if let s = store.schede.first(where: { $0.chiave == chiave }) { return s }
+        var id = chiave
+        var copia = 0
+        if let r = chiave.range(of: "#", options: .backwards), let n = Int(chiave[r.upperBound...]) {
+            id = String(chiave[..<r.lowerBound])
+            copia = n
+        }
+        guard let d = store.allDocs.first(where: { $0.id == id }) else { return nil }
+        return copia == 0 ? d : d.conCopia(copia)
     }
 
     private func scambiaLati() {

@@ -39,9 +39,13 @@ final class AptStore: ObservableObject {
     /// Ultima pagina vista in ogni documento (per percorso). Solo finché l'app resta aperta: non si salva su disco. Non è @Published: non ridisegna nulla.
     var ultimaPagina: [String: Int] = [:]
     /// Vista doppia legata a ogni scheda (per chiave): quale scheda aveva a lato, e se la vista doppia era accesa quando l'ha lasciata.
-    /// Solo finché l'app resta aperta. Non @Published.
-    var partnerDoppia: [String: String] = [:]
-    var doppiaAcceso: Set<String> = []
+    /// Si salva sul dispositivo: resta anche chiudendo l'Editor e l'app. Non @Published.
+    var partnerDoppia: [String: String] = UserDefaults.standard.dictionary(forKey: "ed.doppia.partner") as? [String: String] ?? [:] {
+        didSet { UserDefaults.standard.set(partnerDoppia, forKey: "ed.doppia.partner") }
+    }
+    var doppiaAcceso: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "ed.doppia.acceso") ?? []) {
+        didSet { UserDefaults.standard.set(Array(doppiaAcceso), forKey: "ed.doppia.acceso") }
+    }
     @Published var pendingDelete: AptPendingDelete?
     /// Pagina «Modelli» per un nuovo quaderno (aperta dal menu «Nuovo» e dal piede della barra laterale)
     @Published var showModelli = false
