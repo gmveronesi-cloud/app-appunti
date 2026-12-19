@@ -35,4 +35,13 @@ extension AptStore {
         }
         return Array(allDocs.sorted { quando($0) > quando($1) }.prefix(n))
     }
+
+    /// Tutti i documenti, dal più recente (aperto, modificato o aggiunto), senza limite
+    func recentiOrdinati() -> [AptDoc] {
+        let a = aperture
+        func quando(_ d: AptDoc) -> Date {
+            max(d.modDate, d.creazione, a[d.id].map { Date(timeIntervalSince1970: $0) } ?? Date.distantPast)
+        }
+        return allDocs.map { ($0, quando($0)) }.sorted { $0.1 > $1.1 }.map { $0.0 }
+    }
 }

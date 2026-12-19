@@ -15,6 +15,16 @@ enum AptSelettoreMemoria {
     static func salva(_ s: Set<String>) {
         UserDefaults.standard.set(Array(s), forKey: chiave)
     }
+    /// Com'erano le tendine prima di «chiudi tutte» (nil = niente da riaprire)
+    private static let chiavePrima = "selettoreTendinePrimaDiChiudere"
+    static func caricaPrima() -> Set<String>? {
+        guard let a = UserDefaults.standard.array(forKey: chiavePrima) as? [String] else { return nil }
+        return Set(a)
+    }
+    static func salvaPrima(_ s: Set<String>?) {
+        if let s { UserDefaults.standard.set(Array(s), forKey: chiavePrima) }
+        else { UserDefaults.standard.removeObject(forKey: chiavePrima) }
+    }
 }
 
 struct SelettoreDocumento: View {
@@ -29,6 +39,9 @@ struct SelettoreDocumento: View {
     @State private var testo = ""
     @State private var tastiera = false
     @State private var aperte: Set<String>? = AptSelettoreMemoria.carica()
+    @State private var prima: Set<String>? = AptSelettoreMemoria.caricaPrima()
+    /// Tutti i file, dal più recente: si carica a pezzi scorrendo (LazyVStack)
+    @State private var recenti: [AptDoc] = []
 
     private var cerca: String { testo.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -47,8 +60,7 @@ struct SelettoreDocumento: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            intestazione
-            barraRicerca
+            rigaAlta
             AptLinea()
             if cerca.isEmpty { corpo } else { risultati }
             if tastiera {
@@ -63,58 +75,87 @@ struct SelettoreDocumento: View {
 
     // MARK: Parte alta
 
-    private var intestazione: some View {
-        HStack {
-            Text(titolo).font(AptTema.titoloMedio).foregroundColor(AptTema.testo)
-            Spacer()
+    /// Titolo, ricerca e Annulla in una sola riga
+    private var rigaAlta: some View {
+        HStack(spacing: 10) {
+            Text(titolo).font(AptTema.titoloMedio).foregroundColor(AptTema.testo).lineLimit(1)
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(AptTema.testo2)
+                AptCampo(testo: testo, segnaposto: "Cerca un file per nome", attivo: tastiera)
+                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture { tastiera = true }
+                if !testo.isEmpty {
+                    Button { testo = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(AptTema.testo2)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Cancella il testo")
+                }
+            }
+            .padding(.horizontal, 12)
+            .background(AptTema.sfondo, in: RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous)
+                .stroke(tastiera ? AptTema.accento : AptTema.linea, lineWidth: 1))
             Button("Annulla", action: annulla).buttonStyle(AptStileSecondario())
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-    }
-
-    private var barraRicerca: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(AptTema.testo2)
-            AptCampo(testo: testo, segnaposto: "Cerca un file per nome", attivo: tastiera)
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture { tastiera = true }
-            if !testo.isEmpty {
-                Button { testo = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(AptTema.testo2)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Cancella il testo")
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 4)
-        .background(AptTema.sfondo, in: RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous)
-            .stroke(tastiera ? AptTema.accento : AptTema.linea, lineWidth: 1))
-        .padding(.horizontal, 16)
-        .padding(.bottom, 12)
+        .padding(.vertical, 8)
     }
 
     // MARK: Corpo: recenti + tendine
 
     private var corpo: some View {
-        VStack(spacing: 0) {
+        GeometryReader { geo in
+            if geo.size.width >= 480 {
+                HStack(spacing: 0) {
+                    colonnaRecenti.frame(width: min(300, geo.size.width * 0.36))
+                    AptLinea(verticale: true)
+                    colonnaCartelle.frame(maxWidth: .infinity)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    colonnaRecenti.frame(height: geo.size.height * 0.34)
+                    AptLinea()
+                    colonnaCartelle.frame(maxHeight: .infinity)
+                }
+            }
+        }
+    }
+
+    /// Tutti i file dal più recente, senza limite di numero (caricati a mano a mano che si scorre)
+    private var colonnaRecenti: some View {
+        VStack(alignment: .leading, spacing: 0) {
             etichetta("Recenti", "clock")
-            fasciaRecenti
-            AptLinea()
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(recenti) { d in
+                        RigaRecente(doc: d, aperto: aperti.contains(d.id)) {
+                            tastiera = false
+                            scegli(d)
+                        }
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.bottom, 8)
+            }
+        }
+        .task { recenti = store.recentiOrdinati() }
+    }
+
+    private var colonnaCartelle: some View {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
                 etichetta("Cartelle", "folder")
-                Button { chiudiTutte() } label: {
-                    Image(systemName: "rectangle.compress.vertical")
+                Button { comprimiORiapri() } label: {
+                    Image(systemName: prima == nil ? "rectangle.compress.vertical" : "rectangle.expand.vertical")
                         .font(.system(size: 15))
                         .foregroundStyle(AptTema.accentoScuro)
                         .frame(width: 44, height: 36)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Chiudi tutte le cartelle")
+                .accessibilityLabel(prima == nil ? "Chiudi tutte le cartelle" : "Riapri le cartelle com'erano")
             }
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -141,21 +182,6 @@ struct SelettoreDocumento: View {
         .frame(height: 36)
     }
 
-    private var fasciaRecenti: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(store.recentiSelettore(7)) { d in
-                    SchedaRecente(doc: d, aperto: aperti.contains(d.id)) {
-                        tastiera = false
-                        scegli(d)
-                    }
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
-        }
-    }
-
     // MARK: Elenco a tendina
 
     private func chiave(raccolta id: String) -> String { "r:" + id }
@@ -178,7 +204,19 @@ struct SelettoreDocumento: View {
         imposta(s)
     }
 
-    private func chiudiTutte() { imposta([]) }
+    /// Chiude tutte le tendine ricordando com'erano; un secondo tocco le rimette come prima
+    private func comprimiORiapri() {
+        if let p = prima {
+            imposta(p)
+            prima = nil
+            AptSelettoreMemoria.salvaPrima(nil)
+        } else {
+            let ora = aperteOra
+            prima = ora
+            AptSelettoreMemoria.salvaPrima(ora)
+            imposta([])
+        }
+    }
 
     private var righe: [Riga] {
         let aperteSet = aperteOra
@@ -380,8 +418,8 @@ private struct RigaSelettore: View {
     }
 }
 
-/// Una scheda della fascia «Recenti»: miniatura, quando e nome
-private struct SchedaRecente: View {
+/// Una riga sottile della colonna «Recenti»: miniatura, nome e quando
+private struct RigaRecente: View {
     let doc: AptDoc
     let aperto: Bool
     let tocco: () -> Void
@@ -389,30 +427,30 @@ private struct SchedaRecente: View {
 
     var body: some View {
         Button(action: tocco) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    ZStack {
-                        AptTema.sfondo
-                        if let img = info?.image { Image(uiImage: img).resizable().scaledToFit() }
-                    }
-                    .frame(width: 22, height: 30)
-                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(AptTema.linea, lineWidth: 1))
-                    Text(AptFormat.relative(doc.modDate))
+            HStack(spacing: 10) {
+                ZStack {
+                    AptTema.sfondo
+                    if let img = info?.image { Image(uiImage: img).resizable().scaledToFit() }
+                }
+                .frame(width: 22, height: 30)
+                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(AptTema.linea, lineWidth: 1))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(doc.name)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(AptTema.testo)
+                        .lineLimit(1)
+                    Text(AptFormat.relative(doc.modDate) + (aperto ? " · aperto" : ""))
                         .font(.system(size: 12))
                         .foregroundStyle(aperto ? AptTema.accentoScuro : AptTema.testo2)
                         .lineLimit(1)
                 }
-                Text(doc.name)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(AptTema.testo)
-                    .lineLimit(1)
+                Spacer(minLength: 0)
             }
-            .padding(8)
-            .frame(width: 124, alignment: .leading)
-            .background(aperto ? AptTema.accentoTenue : AptTema.carta,
-                        in: RoundedRectangle(cornerRadius: AptTema.raggioM, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AptTema.raggioM, style: .continuous).stroke(AptTema.linea, lineWidth: 1))
+            .padding(.horizontal, 8)
+            .frame(height: 42)
+            .background(aperto ? AptTema.accentoTenue : Color.clear,
+                        in: RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
