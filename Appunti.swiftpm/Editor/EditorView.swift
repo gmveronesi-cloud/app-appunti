@@ -193,15 +193,13 @@ struct EditorView: View {
             Button("Elimina", role: .destructive) { eliminaAttivo() }
             Button("Annulla", role: .cancel) {}
         }
-        .sheet(isPresented: $mostraRinomina) {
+        .fullScreenCover(isPresented: $mostraRinomina) {
             AptRinomina(
                 titolo: "Rinomina",
                 nome: docAttivo.name,
                 salva: { mostraRinomina = false; rinomina($0) },
                 annulla: { mostraRinomina = false }
             )
-            .dimensioneTastiera(600)
-            .aptPannello()
         }
         .sheet(isPresented: $mostraSposta) {
             SelettoreCartella(store: store, corrente: docAttivo.folderPath,
@@ -347,15 +345,13 @@ struct EditorView: View {
         .onChange(of: secondario.pdfTrascinato?.id) { _, _ in
             if let d = secondario.pdfTrascinato { secondario.pdfTrascinato = nil; documentoScelto = d }
         }
-        .sheet(item: bozzaTestoAttivo) { b in
+        .fullScreenCover(item: bozzaTestoAttivo) { b in
             FinestraTesto(
                 testo: b.testo,
                 corpo: b.corpo,
                 salva: { modelloAttivo.confermaTesto(b, $0, corpo: $1) },
                 annulla: { modelloAttivo.bozzaTesto = nil }
             )
-            .dimensioneTastiera(730)
-            .aptPannello()
         }
     }
 

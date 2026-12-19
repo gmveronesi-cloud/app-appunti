@@ -565,6 +565,7 @@ struct AptRinomina: View {
     }
 
     var body: some View {
+        // A tutto schermo: in alto annulla / titolo / salva e il campo, in basso la tastiera
         VStack(spacing: 0) {
             ZStack {
                 Text(titolo).font(.headline)
@@ -573,20 +574,24 @@ struct AptRinomina: View {
                     Spacer()
                     Button("Salva") { salva(campo.testo) }.fontWeight(.semibold)
                 }
+                .modifier(EvitaControlliFinestra())
             }
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-            AptCampoVivo(controllo: campo, corpo: 22, multiriga: multiriga, onInvio: { salva(campo.testo) })
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .frame(height: multiriga ? 130 : 84)
-                .background(RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous).fill(AptTema.scrivania))
+            .font(.system(size: 19))
+            .padding(.horizontal, 20)
+            .frame(height: 60)
+            AptLinea()
+            AptCampoVivo(controllo: campo, corpo: 24, multiriga: multiriga, onInvio: { salva(campo.testo) })
                 .padding(.horizontal, 16)
-                .padding(.bottom, 14)
+                .padding(.vertical, 12)
+                .frame(height: multiriga ? 160 : 110)
+                .background(RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous).fill(AptTema.scrivania))
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+            Spacer(minLength: 0)
             AptTastiera(testo: $campo.testo, tutto: .constant(true), titoloInvio: multiriga ? "A capo" : "Salva", autoMaiuscola: true,
                         multiriga: multiriga, controllo: campo, onInvio: { salva(campo.testo) })
         }
-        .background(AptTema.carta)
+        .background(AptTema.carta.ignoresSafeArea())
         .ignoresSafeArea(.keyboard)
     }
 }

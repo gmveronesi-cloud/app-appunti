@@ -121,7 +121,7 @@ struct AptLibraryView: View {
         }) { sheet in
             AptSheetView(sheet: sheet).environmentObject(store)
         }
-        .sheet(item: $store.renaming) { target in
+        .fullScreenCover(item: $store.renaming) { target in
             AptRenameSheet(target: target).environmentObject(store)
         }
         .fullScreenCover(item: $store.openDocument) { doc in

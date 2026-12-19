@@ -15,6 +15,7 @@ struct FinestraTesto: View {
     }
 
     var body: some View {
+        // A tutto schermo: in alto annulla / titolo / salva, campo e dimensione; in basso la tastiera
         VStack(spacing: 0) {
             ZStack {
                 Text("Testo").font(.headline)
@@ -23,16 +24,20 @@ struct FinestraTesto: View {
                     Spacer()
                     Button("Salva") { salva(campo.testo, CGFloat(corpo)) }.fontWeight(.semibold)
                 }
+                .modifier(EvitaControlliFinestra())
             }
-            .padding(.horizontal, 16)
-            .frame(height: 52)
+            .font(.system(size: 19))
+            .padding(.horizontal, 20)
+            .frame(height: 60)
+            AptLinea()
             AptCampoVivo(controllo: campo, corpo: CGFloat(min(max(corpo, 12), 30)), multiriga: true)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .frame(height: 130)
-                .background(RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous).fill(AptTema.scrivania))
                 .padding(.horizontal, 16)
-                .padding(.bottom, 10)
+                .padding(.vertical, 12)
+                .frame(height: 190)
+                .background(RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous).fill(AptTema.scrivania))
+                .padding(.horizontal, 20)
+                .padding(.top, 16)
+                .padding(.bottom, 12)
             HStack(spacing: 12) {
                 Image(systemName: "textformat.size").foregroundColor(.secondary)
                 Button { corpo = max(8, corpo.rounded() - 1) } label: {
@@ -47,12 +52,12 @@ struct FinestraTesto: View {
                     .frame(width: 36, alignment: .trailing)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 20)
+            Spacer(minLength: 0)
             AptTastiera(testo: $campo.testo, tutto: .constant(true), titoloInvio: "A capo", autoMaiuscola: true,
                         multiriga: true, controllo: campo, onInvio: { salva(campo.testo, CGFloat(corpo)) })
         }
-        .background(AptTema.carta)
+        .background(AptTema.carta.ignoresSafeArea())
         .ignoresSafeArea(.keyboard)
     }
 }
