@@ -314,28 +314,15 @@ extension LazoSelezione {
         return r.isNull ? .zero : r
     }
 
-    /// Copia del tratto con la nuova posizione scritta direttamente nei punti.
+    /// Copia del tratto con la nuova posizione, dimensione e rotazione. Il tratto NON si ricostruisce: restano i suoi punti e le sue grandezze,
+    /// come li ha scritti PencilKit, e cambia solo `transform` (come fa il selettore di sistema). Così lo spessore e il colore sono quelli
+    /// che PencilKit disegna a ogni dimensione: riscrivendo le grandezze dei punti, i tratti rimpiccioliti perdevano colore o sparivano
+    /// (sotto una certa grandezza la penna non disegna più) e quelli vecchi, salvati con un'altra risoluzione, si ingrossavano.
+    /// `scala` non serve più (resta per compatibilità con le chiamate).
     static func spostato(_ t: PKStroke, _ m: CGAffineTransform, scala: CGFloat = 1, data: Date? = nil) -> PKStroke {
         let totale = t.transform.concatenating(m)
-        // Solo spostamento (o nessun cambio): il tratto NON si ricostruisce. Restano i suoi punti e le sue grandezze, come li ha scritti
-        // PencilKit, e si aggiorna solo la posizione (`transform`, come fa il selettore di sistema): resa identica a prima, senza ingrossamenti.
-        let soloTraslazione = abs(m.a - 1) < 1e-6 && abs(m.d - 1) < 1e-6 && abs(m.b) < 1e-6 && abs(m.c) < 1e-6
-        if soloTraslazione {
-            var path = t.path
-            if let data { path = PKStrokePath(controlPoints: Array(t.path), creationDate: data) }
-            return PKStroke(ink: t.ink, path: path, transform: totale, mask: t.mask)
-        }
-        // I tratti salvati con un'altra risoluzione della tela (4×, 3×, 2×) arrivano con un `transform` che li scala: anche le grandezze
-        // dei punti devono seguirlo, altrimenti il tratto riscritto cambia spessore (era l'ingrossamento dei tratti vecchi spostati)
-        let sT = sqrt(abs(t.transform.a * t.transform.d - t.transform.b * t.transform.c))
-        let scala = scala * sT
-        var punti: [PKStrokePoint] = []
-        for i in 0..<t.path.count {
-            let p = t.path[i]
-            punti.append(PKStrokePoint(location: p.location.applying(totale), timeOffset: p.timeOffset, size: CGSize(width: p.size.width * scala, height: p.size.height * scala),
-                                       opacity: p.opacity, force: p.force, azimuth: p.azimuth, altitude: p.altitude))
-        }
-        let path = PKStrokePath(controlPoints: punti, creationDate: data ?? t.path.creationDate)
-        return PKStroke(ink: t.ink, path: path, transform: .identity, mask: t.mask)
+        var path = t.path
+        if let data { path = PKStrokePath(controlPoints: Array(t.path), creationDate: data) }
+        return PKStroke(ink: t.ink, path: path, transform: totale, mask: t.mask)
     }
 }
