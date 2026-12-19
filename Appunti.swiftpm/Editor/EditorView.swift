@@ -125,8 +125,20 @@ struct EditorView: View {
             secondario.risoluzioneMax = 3          // il secondo documento ha tele più leggere (la memoria è una sola)
             secondario.teleMassime = 4
             // Solo se il lato cambia davvero: a ogni tocco normale non deve succedere nulla
-            model.quandoToccato = { if latoAttivo != .principale { latoAttivo = .principale } }
-            secondario.quandoToccato = { if latoAttivo != .secondario { latoAttivo = .secondario } }
+            // Al primo tocco in un riquadro lo strumento si allinea SUBITO (senza aspettare l'aggiornamento della schermata):
+            // il primo tratto parte già con la penna giusta
+            model.quandoToccato = {
+                if latoAttivo != .principale {
+                    if vistaDoppia, docSecondario != nil { model.allineaStrumenti(da: secondario) }
+                    latoAttivo = .principale
+                }
+            }
+            secondario.quandoToccato = {
+                if latoAttivo != .secondario {
+                    if vistaDoppia, docSecondario != nil { secondario.allineaStrumenti(da: model) }
+                    latoAttivo = .secondario
+                }
+            }
             // Aprendo un documento che aveva la vista doppia accesa, si ritrova con il suo file a lato
             ripristinaDoppia(per: attivo)
         }
@@ -275,6 +287,19 @@ struct EditorView: View {
             model.teleMassime = acceso ? 4 : 7      // con due documenti si tengono meno tele ciascuno
             if acceso { secondario.allineaStrumenti(da: model) }
             model.limitaTele()
+        }
+        // Cambiando strumento in un riquadro, l'altro lo riceve subito (non solo quando lo si tocca)
+        .onChange(of: model.strumenti) { _, _ in
+            if vistaDoppia, docSecondario != nil, latoAttivo == .principale { secondario.allineaStrumenti(da: model) }
+        }
+        .onChange(of: model.selezionato) { _, _ in
+            if vistaDoppia, docSecondario != nil, latoAttivo == .principale { secondario.allineaStrumenti(da: model) }
+        }
+        .onChange(of: secondario.strumenti) { _, _ in
+            if vistaDoppia, docSecondario != nil, latoAttivo == .secondario { model.allineaStrumenti(da: secondario) }
+        }
+        .onChange(of: secondario.selezionato) { _, _ in
+            if vistaDoppia, docSecondario != nil, latoAttivo == .secondario { model.allineaStrumenti(da: secondario) }
         }
         .onChange(of: latoAttivo) { vecchio, nuovo in
             guard vistaDoppia, docSecondario != nil else { return }
