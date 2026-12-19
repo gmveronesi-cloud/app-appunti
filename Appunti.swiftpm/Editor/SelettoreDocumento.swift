@@ -1,8 +1,21 @@
 // Selettore dei file da aprire: usato da «+» (nuova scheda) e dalla vista doppia (documento di un riquadro).
-// In alto la ricerca; sotto due sezioni: a sinistra i 7 file aperti, modificati o aggiunti da poco,
-// a destra le raccolte e le cartelle di tutta l'app (si entra toccando, «‹» per tornare indietro).
+// In alto la ricerca; sotto una fascia scorrevole con i 7 file più recenti e un elenco a tendina:
+// raccolte → cartelle → file (le tendine aperte sono ricordate fra un'apertura e l'altra).
 // La tastiera è la nostra (AptTastiera), come nel resto dell'app.
 import SwiftUI
+
+/// Ricorda quali tendine (raccolte e cartelle) erano aperte nel selettore
+enum AptSelettoreMemoria {
+    private static let chiave = "selettoreTendineAperte"
+    /// nil = mai salvato (primo uso)
+    static func carica() -> Set<String>? {
+        guard let a = UserDefaults.standard.array(forKey: chiave) as? [String] else { return nil }
+        return Set(a)
+    }
+    static func salva(_ s: Set<String>) {
+        UserDefaults.standard.set(Array(s), forKey: chiave)
+    }
+}
 
 struct SelettoreDocumento: View {
     @EnvironmentObject var store: AptStore
@@ -15,22 +28,29 @@ struct SelettoreDocumento: View {
 
     @State private var testo = ""
     @State private var tastiera = false
-    @State private var posto: Posto?
-
-    enum Posto: Equatable {
-        case tutti
-        case cartella(String)
-        case raccolta(String)
-    }
+    @State private var aperte: Set<String>? = AptSelettoreMemoria.carica()
 
     private var cerca: String { testo.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Una riga dell'elenco a tendina
+    private struct Riga: Identifiable {
+        enum Tipo { case raccolta, cartella, file(AptDoc) }
+        let id: String
+        let tipo: Tipo
+        let nome: String
+        let conteggio: Int
+        let livello: Int
+        let muta: Bool
+        let haFigli: Bool
+        let aperta: Bool
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             intestazione
             barraRicerca
             AptLinea()
-            if cerca.isEmpty { duePannelli } else { risultati }
+            if cerca.isEmpty { corpo } else { risultati }
             if tastiera {
                 AptTastiera(testo: $testo, tutto: .constant(false), titoloInvio: "Cerca",
                             onInvio: { tastiera = false },
@@ -77,22 +97,30 @@ struct SelettoreDocumento: View {
         .padding(.bottom, 12)
     }
 
-    // MARK: Due sezioni
+    // MARK: Corpo: recenti + tendine
 
-    private var duePannelli: some View {
-        GeometryReader { geo in
-            if geo.size.width >= 480 {
-                HStack(spacing: 0) {
-                    sezioneRecenti.frame(width: geo.size.width * 0.42)
-                    AptLinea(verticale: true)
-                    sezioneOrganizzazione.frame(maxWidth: .infinity)
+    private var corpo: some View {
+        VStack(spacing: 0) {
+            etichetta("Recenti", "clock")
+            fasciaRecenti
+            AptLinea()
+            HStack(spacing: 0) {
+                etichetta("Cartelle", "folder")
+                Button { chiudiTutte() } label: {
+                    Image(systemName: "rectangle.compress.vertical")
+                        .font(.system(size: 15))
+                        .foregroundStyle(AptTema.accentoScuro)
+                        .frame(width: 44, height: 36)
+                        .contentShape(Rectangle())
                 }
-            } else {
-                VStack(spacing: 0) {
-                    sezioneRecenti.frame(height: geo.size.height * 0.45)
-                    AptLinea()
-                    sezioneOrganizzazione.frame(maxHeight: .infinity)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Chiudi tutte le cartelle")
+            }
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(righe) { r in rigaAlbero(r) }
                 }
+                .padding(.bottom, 8)
             }
         }
     }
@@ -113,162 +141,153 @@ struct SelettoreDocumento: View {
         .frame(height: 36)
     }
 
-    // MARK: Recenti (7)
-
-    private var sezioneRecenti: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            etichetta("Recenti", "clock")
-            let docs = store.recentiSelettore(7)
-            if docs.isEmpty {
-                Text("Nessun file.").foregroundStyle(AptTema.testo2).padding(16)
-            }
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(docs) { d in riga(d) }
-                }
-                .padding(.horizontal, 6)
-            }
-        }
-    }
-
-    // MARK: Raccolte e cartelle
-
-    @ViewBuilder private var sezioneOrganizzazione: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let p = posto {
-                intestazioneDentro(p)
-                dentro(p)
-            } else {
-                etichetta("Cartelle e raccolte", "folder")
-                radice
-            }
-        }
-    }
-
-    private var radice: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                voce(icona: "tray.full", nome: "Tutti i documenti", conteggio: store.allDocs.count, profondita: 0) { posto = .tutti }
-                let raccolte = AptColl.flatten(store.meta.collections, depth: 0)
-                if !raccolte.isEmpty {
-                    sottotitolo("Raccolte")
-                    ForEach(raccolte, id: \.0.id) { (c, livello) in
-                        voce(icona: "square.stack", nome: c.name, conteggio: store.docIDs(in: c).count, profondita: livello) { posto = .raccolta(c.id) }
-                    }
-                }
-                let cartelle = store.flatFolderItems(store.root.children, depth: 0, orderParent: "", ignoreExpanded: true)
-                if !cartelle.isEmpty {
-                    sottotitolo("Cartelle")
-                    ForEach(cartelle) { c in
-                        voce(icona: "folder", nome: c.name, conteggio: c.count, profondita: c.depth) { posto = .cartella(c.id) }
-                    }
-                }
-            }
-            .padding(.horizontal, 6)
-            .padding(.bottom, 8)
-        }
-    }
-
-    private func sottotitolo(_ t: String) -> some View {
-        Text(t)
-            .font(.system(size: 12, weight: .semibold))
-            .kerning(0.6)
-            .textCase(.uppercase)
-            .foregroundColor(AptTema.testo2)
-            .padding(.horizontal, 10)
-            .padding(.top, 12)
-            .padding(.bottom, 4)
-    }
-
-    private func voce(icona: String, nome: String, conteggio: Int, profondita: Int, _ vai: @escaping () -> Void) -> some View {
-        Button(action: vai) {
+    private var fasciaRecenti: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
-                Image(systemName: icona)
-                    .font(.system(size: 16))
-                    .foregroundStyle(AptTema.accentoTesto)
-                    .frame(width: 24)
-                Text(nome).font(AptTema.corpo).foregroundColor(AptTema.testo).lineLimit(1)
-                Spacer(minLength: 4)
-                Text("\(conteggio)").font(AptTema.dettaglio).foregroundStyle(AptTema.testo2).monospacedDigit()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AptTema.testo2.opacity(0.7))
-            }
-            .padding(.leading, 10 + CGFloat(min(profondita, 4)) * 16)
-            .padding(.trailing, 10)
-            .frame(height: 42)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: Dentro una cartella o raccolta
-
-    private func titoloPosto(_ p: Posto) -> String {
-        switch p {
-        case .tutti: return "Tutti i documenti"
-        case .cartella(let id): return AptPath.name(id)
-        case .raccolta(let id): return AptColl.find(store.meta.collections, id)?.name ?? "Raccolta"
-        }
-    }
-
-    private func indietro(da p: Posto) {
-        if case .cartella(let id) = p {
-            let padre = AptPath.parent(id)
-            posto = padre.isEmpty ? nil : .cartella(padre)
-        } else {
-            posto = nil
-        }
-    }
-
-    private func intestazioneDentro(_ p: Posto) -> some View {
-        Button { indietro(da: p) } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
-                Text(titoloPosto(p)).font(AptTema.corpoForte).lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(AptTema.accentoTesto)
-            .padding(.horizontal, 16)
-            .frame(height: 36)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Indietro")
-    }
-
-    private func dentro(_ p: Posto) -> some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                switch p {
-                case .tutti:
-                    ForEach(store.allDocs.sorted { store.ultimoUso($0) > store.ultimoUso($1) }) { d in riga(d) }
-                case .cartella(let id):
-                    if let f = store.folder(id) {
-                        ForEach(store.sortedFolders(f.children, parent: id)) { c in
-                            voce(icona: "folder", nome: c.name, conteggio: c.docCount, profondita: 0) { posto = .cartella(c.id) }
-                        }
-                        ForEach(store.sortedDocs(f.docs, key: "docs:" + id)) { d in riga(d) }
-                        if f.children.isEmpty && f.docs.isEmpty {
-                            Text("Cartella vuota.").foregroundStyle(AptTema.testo2).padding(10)
-                        }
-                    }
-                case .raccolta(let id):
-                    if let c = AptColl.find(store.meta.collections, id) {
-                        ForEach(c.children) { sc in
-                            voce(icona: "square.stack", nome: sc.name, conteggio: store.docIDs(in: sc).count, profondita: 0) { posto = .raccolta(sc.id) }
-                        }
-                        let ids = store.docIDs(in: c)
-                        let docs = store.allDocs.filter { ids.contains($0.id) }
-                        ForEach(docs.sorted { store.ultimoUso($0) > store.ultimoUso($1) }) { d in riga(d) }
-                        if c.children.isEmpty && docs.isEmpty {
-                            Text("Raccolta vuota.").foregroundStyle(AptTema.testo2).padding(10)
-                        }
+                ForEach(store.recentiSelettore(7)) { d in
+                    SchedaRecente(doc: d, aperto: aperti.contains(d.id)) {
+                        tastiera = false
+                        scegli(d)
                     }
                 }
             }
-            .padding(.horizontal, 6)
-            .padding(.bottom, 8)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+        }
+    }
+
+    // MARK: Elenco a tendina
+
+    private func chiave(raccolta id: String) -> String { "r:" + id }
+    private func chiave(cartella id: String, in contesto: String) -> String { "f:" + contesto + "|" + id }
+
+    /// Tendine aperte; al primo uso sono aperte le raccolte di primo livello
+    private var aperteOra: Set<String> {
+        if let a = aperte { return a }
+        return Set(store.meta.collections.map { chiave(raccolta: $0.id) })
+    }
+
+    private func imposta(_ s: Set<String>) {
+        aperte = s
+        AptSelettoreMemoria.salva(s)
+    }
+
+    private func alterna(_ k: String) {
+        var s = aperteOra
+        if s.contains(k) { s.remove(k) } else { s.insert(k) }
+        imposta(s)
+    }
+
+    private func chiudiTutte() { imposta([]) }
+
+    private var righe: [Riga] {
+        let aperteSet = aperteOra
+        var out: [Riga] = []
+
+        func cartella(_ f: AptFolder, contesto: String, livello: Int) {
+            let k = chiave(cartella: f.id, in: contesto)
+            let figli = store.sortedFolders(f.children, parent: f.id)
+            let docs = store.sortedDocs(f.docs, key: "docs:" + f.id)
+            let open = aperteSet.contains(k)
+            out.append(Riga(id: k, tipo: .cartella, nome: f.name, conteggio: f.docCount, livello: livello,
+                            muta: false, haFigli: !figli.isEmpty || !docs.isEmpty, aperta: open))
+            guard open else { return }
+            for c in figli { cartella(c, contesto: contesto, livello: livello + 1) }
+            for d in docs {
+                out.append(Riga(id: k + "|" + d.id, tipo: .file(d), nome: d.name, conteggio: 0, livello: livello + 1,
+                                muta: false, haFigli: false, aperta: false))
+            }
+        }
+
+        func raccolta(_ c: AptCollection, livello: Int) {
+            let k = chiave(raccolta: c.id)
+            let cartelle = c.folderPaths.compactMap { store.folder($0) }
+            let open = aperteSet.contains(k)
+            out.append(Riga(id: k, tipo: .raccolta, nome: c.name, conteggio: store.docIDs(in: c).count, livello: livello,
+                            muta: false, haFigli: !c.children.isEmpty || !cartelle.isEmpty, aperta: open))
+            guard open else { return }
+            for sc in c.children { raccolta(sc, livello: livello + 1) }
+            for f in cartelle { cartella(f, contesto: c.id, livello: livello + 1) }
+        }
+
+        // cartelle di primo livello che non stanno in nessuna raccolta
+        var inRaccolta = Set<String>()
+        func raccogli(_ list: [AptCollection]) {
+            for c in list { inRaccolta.formUnion(c.folderPaths); raccogli(c.children) }
+        }
+        raccogli(store.meta.collections)
+
+        for c in store.meta.collections { raccolta(c, livello: 0) }
+
+        let sciolte = store.sortedFolders(store.root.children, parent: "").filter { !inRaccolta.contains($0.id) }
+        let docsRadice = store.sortedDocs(store.root.docs, key: "docs:")
+        if !sciolte.isEmpty || !docsRadice.isEmpty {
+            if store.meta.collections.isEmpty {
+                for f in sciolte { cartella(f, contesto: "", livello: 0) }
+                for d in docsRadice {
+                    out.append(Riga(id: "root|" + d.id, tipo: .file(d), nome: d.name, conteggio: 0, livello: 0,
+                                    muta: false, haFigli: false, aperta: false))
+                }
+            } else {
+                let k = chiave(raccolta: "__senza")
+                let open = aperteSet.contains(k)
+                let tot = sciolte.reduce(0) { $0 + $1.docCount } + docsRadice.count
+                out.append(Riga(id: k, tipo: .raccolta, nome: "Senza raccolta", conteggio: tot, livello: 0,
+                                muta: true, haFigli: true, aperta: open))
+                if open {
+                    for f in sciolte { cartella(f, contesto: "", livello: 1) }
+                    for d in docsRadice {
+                        out.append(Riga(id: "root|" + d.id, tipo: .file(d), nome: d.name, conteggio: 0, livello: 1,
+                                        muta: true, haFigli: false, aperta: false))
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    @ViewBuilder private func rigaAlbero(_ r: Riga) -> some View {
+        switch r.tipo {
+        case .file(let d):
+            RigaSelettore(doc: d, aperto: aperti.contains(d.id), mostraCartella: false,
+                          rientro: 14 + CGFloat(min(r.livello, 6)) * 22 + 26, compatta: true) {
+                tastiera = false
+                scegli(d)
+            }
+        case .raccolta, .cartella:
+            let raccolta: Bool = { if case .raccolta = r.tipo { return true } else { return false } }()
+            VStack(spacing: 0) {
+                if raccolta { AptLinea() }
+                Button { alterna(r.id) } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(AptTema.testo2)
+                            .rotationEffect(.degrees(r.aperta ? 90 : 0))
+                            .opacity(r.haFigli ? 1 : 0)
+                            .frame(width: 16)
+                        Image(systemName: raccolta ? "square.stack" : "folder")
+                            .font(.system(size: 16))
+                            .foregroundStyle(raccolta ? AptTema.accentoScuro : AptTema.accentoTesto)
+                            .frame(width: 22)
+                        Text(r.nome)
+                            .font(raccolta ? AptTema.corpoForte : AptTema.corpo)
+                            .foregroundColor(r.muta ? AptTema.testo2 : AptTema.testo)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text("\(r.conteggio)").font(AptTema.dettaglio).foregroundStyle(AptTema.testo2).monospacedDigit()
+                    }
+                    .padding(.leading, 14 + CGFloat(min(r.livello, 6)) * 22)
+                    .padding(.trailing, 16)
+                    .frame(height: raccolta ? 46 : 44)
+                    .frame(maxWidth: .infinity)
+                    .background(raccolta ? AptTema.sfondo : Color.clear)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(r.nome)
+                .accessibilityValue(r.aperta ? "aperta" : "chiusa")
+            }
         }
     }
 
@@ -313,6 +332,8 @@ private struct RigaSelettore: View {
     let doc: AptDoc
     let aperto: Bool
     let mostraCartella: Bool
+    var rientro: CGFloat = 10
+    var compatta: Bool = false
     let tocco: () -> Void
     @State private var info: AptDocInfo?
 
@@ -323,7 +344,7 @@ private struct RigaSelettore: View {
                     AptTema.sfondo
                     if let img = info?.image { Image(uiImage: img).resizable().scaledToFit() }
                 }
-                .frame(width: 34, height: 44)
+                .frame(width: compatta ? 26 : 34, height: compatta ? 34 : 44)
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(AptTema.linea, lineWidth: 1))
                 VStack(alignment: .leading, spacing: 2) {
@@ -338,8 +359,9 @@ private struct RigaSelettore: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
-            .frame(height: 54)
+            .padding(.leading, rientro)
+            .padding(.trailing, 10)
+            .frame(height: compatta ? 50 : 54)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -355,6 +377,48 @@ private struct RigaSelettore: View {
         parti.append(AptFormat.relative(doc.modDate))
         if aperto { parti.append("aperto") }
         return parti.joined(separator: " · ")
+    }
+}
+
+/// Una scheda della fascia «Recenti»: miniatura, quando e nome
+private struct SchedaRecente: View {
+    let doc: AptDoc
+    let aperto: Bool
+    let tocco: () -> Void
+    @State private var info: AptDocInfo?
+
+    var body: some View {
+        Button(action: tocco) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    ZStack {
+                        AptTema.sfondo
+                        if let img = info?.image { Image(uiImage: img).resizable().scaledToFit() }
+                    }
+                    .frame(width: 22, height: 30)
+                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(AptTema.linea, lineWidth: 1))
+                    Text(AptFormat.relative(doc.modDate))
+                        .font(.system(size: 12))
+                        .foregroundStyle(aperto ? AptTema.accentoScuro : AptTema.testo2)
+                        .lineLimit(1)
+                }
+                Text(doc.name)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AptTema.testo)
+                    .lineLimit(1)
+            }
+            .padding(8)
+            .frame(width: 124, alignment: .leading)
+            .background(aperto ? AptTema.accentoTenue : AptTema.carta,
+                        in: RoundedRectangle(cornerRadius: AptTema.raggioM, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AptTema.raggioM, style: .continuous).stroke(AptTema.linea, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .task(id: doc.id + "|\(doc.modDate.timeIntervalSince1970)") {
+            info = await AptDocInfoLoader.load(doc)
+        }
     }
 }
 
