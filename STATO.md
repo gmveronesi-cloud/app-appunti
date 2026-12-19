@@ -38,7 +38,8 @@ app «PDF senza annotazioni» (= togliere il blocco); se un file manca o è stat
 - **B — app «Tester» separata** per un motore grafico nostro (stessa formula per schermo e PDF → identità 100%, ricostruzione perfetta).
   Minima: pagina bianca, penna, stilografica, evidenziatore, colore, spessore, annulla, cancella tutto; «Esporta resoconto» (punti grezzi della Pencil,
   PDF generato, tempi) e «Importa impostazioni» (parametri del motore in un file mandato da Claude, senza nuovo IPA); confronto PencilKit/motore affiancati.
-  Proposta di Claude non ancora scelta: via di mezzo = PencilKit per scrivere (latenza, palmo), motore nostro per il tratto finito/PDF/riapertura.
+  DECISIONE DI CRISTINA (19/12): NON la via di mezzo (PencilKit per scrivere + motore nostro dopo). Quando si farà, un motore NOSTRO COMPLETO, efficiente e con la latenza
+  più bassa possibile, anche per scrivere. Non ora: in futuro, quando lo chiede lei.
   Limite SideStore: 3 app attive (SideStore + Appunti + Tester).
 
 **Altro in sospeso:** mostrare il commit installato in Impostazioni e nel rapporto (offerto, non approvato); verifiche iPad sulle consegne del 19/11;
