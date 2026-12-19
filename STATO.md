@@ -45,7 +45,8 @@ app «PDF senza annotazioni» (= togliere il blocco); se un file manca o è stat
 **Altro in sospeso:** mostrare il commit installato in Impostazioni e nel rapporto (offerto, non approvato); verifiche iPad sulle consegne del 19/11;
 foto a 8 bit (consegnata, NON verificata: serve una foto nuova in un documento nuovo).
 
-**19/12 (chat nuova):** Vassoio: pulsanti X ed esporta con area toccabile 52 pt (prima 26) in `Editor/Vassoio.swift`, perché un tocco vicino alla X aggiungeva l'immagine al foglio. DA VERIFICARE sull'iPad.
+**19/12 (chat nuova):** Vassoio: pulsanti X ed esporta con area toccabile 44 pt (prima 26; 52 era troppo: rischio di eliminare toccando l'immagine) in `Editor/Vassoio.swift`, perché un tocco vicino alla X aggiungeva l'immagine al foglio. DA VERIFICARE sull'iPad.
+**19/12:** Vista doppia LEGATA ALLA SCHEDA: ogni scheda ricorda se l'aveva accesa e chi aveva a lato (`store.partnerDoppia`, `store.doppiaAcceso`, solo finché l'app resta aperta; funzioni `sospendiDoppia`/`ripristinaDoppia` in `EditorView`). Cambiando scheda la schermata torna intera, o si divide con la coppia di quella scheda. Accendendo la vista doppia a mano si riapre il partner di QUELLA scheda, non più l'ultimo file a lato di tutta l'app (`MemoriaLaterale` resta solo per la pagina). DA VERIFICARE sull'iPad.
 
 ## Come si lavora (metodo in vigore)
 - Repository `gmveronesi-cloud/app-appunti`, **pubblico** (scelta di Cristina, confermata il 04/10/2026: vantaggio, minuti di compilazione gratuiti; nessun dato personale né chiave nel repository, da non inserirne mai).

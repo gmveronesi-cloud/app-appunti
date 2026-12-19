@@ -38,6 +38,10 @@ final class AptStore: ObservableObject {
     @Published var schede: [AptDoc] = []
     /// Ultima pagina vista in ogni documento (per percorso). Solo finché l'app resta aperta: non si salva su disco. Non è @Published: non ridisegna nulla.
     var ultimaPagina: [String: Int] = [:]
+    /// Vista doppia legata a ogni scheda (per chiave): quale scheda aveva a lato, e se la vista doppia era accesa quando l'ha lasciata.
+    /// Solo finché l'app resta aperta. Non @Published.
+    var partnerDoppia: [String: String] = [:]
+    var doppiaAcceso: Set<String> = []
     @Published var pendingDelete: AptPendingDelete?
     /// Pagina «Modelli» per un nuovo quaderno (aperta dal menu «Nuovo» e dal piede della barra laterale)
     @Published var showModelli = false

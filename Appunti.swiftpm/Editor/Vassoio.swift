@@ -177,7 +177,7 @@ struct VassoioView: View {
         }
     }
 
-    /// Pallino grafico di 28 pt dentro un'area toccabile di 52 pt: un tocco vicino all'angolo
+    /// Pallino grafico di 28 pt dentro un'area toccabile di 44 pt: un tocco vicino all'angolo
     /// prende il pulsante e non l'immagine sotto (che altrimenti verrebbe aggiunta al foglio).
     private func pallino(_ nome: String) -> some View {
         Image(systemName: nome)
@@ -186,7 +186,7 @@ struct VassoioView: View {
             .frame(width: 28, height: 28)
             .background(AptTema.carta.opacity(0.92), in: Circle())
             .overlay(Circle().stroke(AptTema.linea, lineWidth: 1))
-            .frame(width: 52, height: 52)
+            .frame(width: 44, height: 44)
             .contentShape(Rectangle())
     }
 }

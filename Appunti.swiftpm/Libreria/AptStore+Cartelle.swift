@@ -151,6 +151,8 @@ extension AptStore {
             return fix(k)
         }
         ultimaPagina = Dictionary(ultimaPagina.map { (fixChiave($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+        partnerDoppia = Dictionary(partnerDoppia.map { (fixChiave($0.key), fixChiave($0.value)) }, uniquingKeysWith: { a, _ in a })
+        doppiaAcceso = Set(doppiaAcceso.map(fixChiave))
         schede = schede.map { s in
             let nid = fix(s.id)
             guard nid != s.id, let u = url(for: nid) else { return s }
