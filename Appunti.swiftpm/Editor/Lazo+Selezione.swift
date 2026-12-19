@@ -325,6 +325,10 @@ extension LazoSelezione {
             if let data { path = PKStrokePath(controlPoints: Array(t.path), creationDate: data) }
             return PKStroke(ink: t.ink, path: path, transform: totale, mask: t.mask)
         }
+        // I tratti salvati con un'altra risoluzione della tela (4×, 3×, 2×) arrivano con un `transform` che li scala: anche le grandezze
+        // dei punti devono seguirlo, altrimenti il tratto riscritto cambia spessore (era l'ingrossamento dei tratti vecchi spostati)
+        let sT = sqrt(abs(t.transform.a * t.transform.d - t.transform.b * t.transform.c))
+        let scala = scala * sT
         var punti: [PKStrokePoint] = []
         for i in 0..<t.path.count {
             let p = t.path[i]
