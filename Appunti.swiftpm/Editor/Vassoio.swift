@@ -169,22 +169,24 @@ struct VassoioView: View {
         .overlay(alignment: .topLeading) {
             ShareLink(item: x.url) { pallino("square.and.arrow.up") }
                 .buttonStyle(.plain)
-                .padding(6)
         }
         .overlay(alignment: .topTrailing) {
             Button { v.rimuovi(x) } label: { pallino("xmark") }
                 .buttonStyle(.plain)
-                .padding(6)
                 .accessibilityLabel("Elimina")
         }
     }
 
+    /// Pallino grafico di 28 pt dentro un'area toccabile di 52 pt: un tocco vicino all'angolo
+    /// prende il pulsante e non l'immagine sotto (che altrimenti verrebbe aggiunta al foglio).
     private func pallino(_ nome: String) -> some View {
         Image(systemName: nome)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(AptTema.testo2)
-            .frame(width: 26, height: 26)
+            .frame(width: 28, height: 28)
             .background(AptTema.carta.opacity(0.92), in: Circle())
             .overlay(Circle().stroke(AptTema.linea, lineWidth: 1))
+            .frame(width: 52, height: 52)
+            .contentShape(Rectangle())
     }
 }

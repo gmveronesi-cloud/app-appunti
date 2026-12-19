@@ -45,6 +45,8 @@ app «PDF senza annotazioni» (= togliere il blocco); se un file manca o è stat
 **Altro in sospeso:** mostrare il commit installato in Impostazioni e nel rapporto (offerto, non approvato); verifiche iPad sulle consegne del 19/11;
 foto a 8 bit (consegnata, NON verificata: serve una foto nuova in un documento nuovo).
 
+**19/12 (chat nuova):** Vassoio: pulsanti X ed esporta con area toccabile 52 pt (prima 26) in `Editor/Vassoio.swift`, perché un tocco vicino alla X aggiungeva l'immagine al foglio. DA VERIFICARE sull'iPad.
+
 ## Come si lavora (metodo in vigore)
 - Repository `gmveronesi-cloud/app-appunti`, **pubblico** (scelta di Cristina, confermata il 04/10/2026: vantaggio, minuti di compilazione gratuiti; nessun dato personale né chiave nel repository, da non inserirne mai).
   Se non è collegato alla sessione: `list_repos` → `add_repo` (access push) → clone → `register_repo_root`. Lo fa Claude, non Cristina.
