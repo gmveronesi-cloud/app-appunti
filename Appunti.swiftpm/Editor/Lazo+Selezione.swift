@@ -317,6 +317,14 @@ extension LazoSelezione {
     /// Copia del tratto con la nuova posizione scritta direttamente nei punti.
     static func spostato(_ t: PKStroke, _ m: CGAffineTransform, scala: CGFloat = 1, data: Date? = nil) -> PKStroke {
         let totale = t.transform.concatenating(m)
+        // Solo spostamento (o nessun cambio): il tratto NON si ricostruisce. Restano i suoi punti e le sue grandezze, come li ha scritti
+        // PencilKit, e si aggiorna solo la posizione (`transform`, come fa il selettore di sistema): resa identica a prima, senza ingrossamenti.
+        let soloTraslazione = abs(m.a - 1) < 1e-6 && abs(m.d - 1) < 1e-6 && abs(m.b) < 1e-6 && abs(m.c) < 1e-6
+        if soloTraslazione {
+            var path = t.path
+            if let data { path = PKStrokePath(controlPoints: Array(t.path), creationDate: data) }
+            return PKStroke(ink: t.ink, path: path, transform: totale, mask: t.mask)
+        }
         var punti: [PKStrokePoint] = []
         for i in 0..<t.path.count {
             let p = t.path[i]
