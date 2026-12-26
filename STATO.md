@@ -60,6 +60,13 @@ Nessun problema aperto sul codice. Le ricerche (PDF e selettore documento) usano
 **Prossimi passi:** (a) aspettare nuove richieste o segnalazioni di Cristina (in caso di problema: rapporto «Diagnosi»); (b) punto 2 di «Prossimi passi» (più giri app↔Anteprima su «Segnalini», tratti a matita/pastello/acquerello, documento lungo); (c) in sospeso: mostrare il commit installato in Impostazioni e nel rapporto (offerto, non approvato).
 **Metodo di lavoro valido anche per la prossima chat:** regola di chiusura «genero ipa?» (solo con «ok»/«vai» si genera: workflow `pacchetto.yml` con `workflow_dispatch` via API con header `Content-Type: application/json`, poi ramo `ipa`); esito compilazione sul ramo `esiti` (`git fetch origin +esiti:refs/remotes/origin/esiti`, `git show origin/esiti:riassunto.txt`, prima riga = commit); quando un problema non si capisce dal codice, chiedere il rapporto «Diagnosi» invece di tirare a indovinare.
 
+## SESSIONE DEL 26/12/2026 — BINARIO B AVVIATO (app «Tester»)
+Specifica approvata da Cristina e sue risposte: `docs/motore-tester.md`. Codice in `Tester.swiftpm` (bundle `it.cristina.tester`), motore proprio Metal + PDF con la stessa geometria.
+Prima versione: compila, prove di geometria OK, schermata nel simulatore vista (evidenziatore a scalpello quasi uguale ad Apple). NON ancora provata sull'iPad.
+Workflow: `tester.yml` (ramo `esiti-tester`; se manca il runner arm64 rilanciare), IPA `pacchetto-tester.yml` (workflow_dispatch) → ramo `ipa-tester`, file `Tester.ipa`.
+Da tarare sul «Esporta resoconto» di Cristina (contiene anche larghezze e punti dei tratti Apple): spessori di stilografica e linea netta (nella demo Apple risultano più larghi,
+ma la demo non è affidabile per gli spessori). Non fatto: PDF di sfondo, raddrizzamento forme.
+
 ## Come si lavora (metodo in vigore)
 - Repository `gmveronesi-cloud/app-appunti`, **pubblico** (scelta di Cristina, confermata il 04/10/2026: vantaggio, minuti di compilazione gratuiti; nessun dato personale né chiave nel repository, da non inserirne mai).
   Se non è collegato alla sessione: `list_repos` → `add_repo` (access push) → clone → `register_repo_root`. Lo fa Claude, non Cristina.
