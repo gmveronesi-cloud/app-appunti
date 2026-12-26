@@ -42,7 +42,7 @@ struct Parametri: Codable, Equatable {
     /// Lunghezza della punta, in spessori
     var lunghezzaPunte: Double = 5
     /// Trasparenza dei due evidenziatori
-    var opacitaPastello: Double = 0.6
+    var opacitaPastello: Double = 0.82
     var opacitaLinea: Double = 0.45
 }
 

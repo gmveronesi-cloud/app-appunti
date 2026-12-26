@@ -82,8 +82,42 @@ enum Geometria {
         }
     }
 
+    /// Inviluppo convesso, con lo stesso verso degli altri poligoni.
+    private static func inviluppo(_ punti: [CGPoint]) -> Poligono {
+        let p = punti.sorted { $0.x != $1.x ? $0.x < $1.x : $0.y < $1.y }
+        func gira(_ o: CGPoint, _ a: CGPoint, _ b: CGPoint) -> CGFloat { (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x) }
+        func meta(_ v: [CGPoint]) -> [CGPoint] {
+            var h: [CGPoint] = []
+            for q in v {
+                while h.count > 1, gira(h[h.count - 2], h[h.count - 1], q) >= 0 { h.removeLast() }
+                h.append(q)
+            }
+            h.removeLast()
+            return h
+        }
+        return meta(p) + meta(p.reversed())
+    }
+
+    /// Pennarello a punta piatta, orientata come la Pencil (come quello di Apple).
+    private static func scalpello(_ t: Tratto) -> [Poligono] {
+        let n = nodi(t)
+        guard !n.isEmpty, let primo = t.campioni.first else { return [] }
+        // L'angolo della punta è quello di inizio tratto: così il bordo resta pulito
+        let a = primo.azi
+        let lungo = CGPoint(x: cos(a) * t.spessore * 0.64, y: sin(a) * t.spessore * 0.64)
+        let corto = CGPoint(x: -sin(a) * t.spessore * 0.2, y: cos(a) * t.spessore * 0.2)
+        func punta(_ p: CGPoint) -> [CGPoint] {
+            [(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)].map { (i, j) in
+                CGPoint(x: p.x + lungo.x * CGFloat(i) + corto.x * CGFloat(j), y: p.y + lungo.y * CGFloat(i) + corto.y * CGFloat(j))
+            }
+        }
+        if n.count == 1 { return [inviluppo(punta(n[0].p))] }
+        return (0..<(n.count - 1)).map { inviluppo(punta(n[$0].p) + punta(n[$0 + 1].p)) }
+    }
+
     /// Poligoni convessi la cui unione è il tratto.
     static func forma(_ t: Tratto) -> [Poligono] {
+        if t.penna == .evidenziatore { return scalpello(t) }
         let n = nodi(t)
         guard let primo = n.first else { return [] }
         if n.count == 1 { return [cerchio(primo.p, max(primo.r, 0.15))] }

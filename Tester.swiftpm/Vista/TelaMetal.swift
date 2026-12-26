@@ -345,7 +345,7 @@ final class TelaNostra: UIView, UIGestureRecognizerDelegate {
         let matita = t.type == .pencil
         return Campione(x: Double(q.x), y: Double(q.y), t: t.timestamp, v: v,
                         alt: matita ? Double(t.altitudeAngle) : .pi / 4,
-                        azi: matita ? Double(t.azimuthAngle(in: self)) : 0)
+                        azi: matita ? Double(t.azimuthAngle(in: self)) : .pi / 4)
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {

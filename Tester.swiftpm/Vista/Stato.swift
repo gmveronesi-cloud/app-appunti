@@ -175,10 +175,23 @@ final class Stato: ObservableObject {
             var anticipo: Bool
             var tempi: Tempi
             var tratti: [Tratto]
+            var apple: [TrattoApple]
+        }
+        // Anche i tratti di Apple, per misurare quanto sono larghi e tarare il nostro motore
+        struct TrattoApple: Codable {
+            var tipo: String
+            /// x, y, larghezza, altezza, inclinazione, azimut, opacità (in punti della tela, 3× la pagina)
+            var punti: [[Double]]
+        }
+        let apple = disegnoApple.strokes.map { s in
+            TrattoApple(tipo: s.ink.inkType.rawValue, punti: s.path.map { p in
+                let q = p.location.applying(s.transform)
+                return [q.x, q.y, p.size.width, p.size.height, p.altitude, p.azimuth, p.opacity].map { Double($0) }
+            })
         }
         let dir = FileManager.default.temporaryDirectory
         let r = R(dispositivo: UIDevice.current.model, sistema: UIDevice.current.systemVersion, parametri: parametri,
-                  anticipo: anticipo, tempi: tempi, tratti: tratti)
+                  anticipo: anticipo, tempi: tempi, tratti: tratti, apple: apple)
         let files: [(String, Data)] = [
             ("tester-resoconto.json", (try? JSONEncoder().encode(r)) ?? Data()),
             ("tester-nostro.pdf", Disegno.pdf(tratti, foglio: foglio)),
