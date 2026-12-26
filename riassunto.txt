@@ -1,0 +1,23 @@
+commit: b8f8611751bdff71b0757b1e325ee12648d5ac0f
+== ERRORI ==
+== AVVISI ==
+2026-12-26 18:17:59.559 appintentsmetadataprocessor[2237:10372] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+== FINE LOG ==
+
+RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Tester.app (in target 'Tester' from project 'Tester')
+    cd /Users/runner/work/app-appunti/app-appunti/Tester.swiftpm
+    builtin-RegisterExecutionPolicyException /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Tester.app
+
+Validate /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Tester.app (in target 'Tester' from project 'Tester')
+    cd /Users/runner/work/app-appunti/app-appunti/Tester.swiftpm
+    builtin-validationUtility /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Tester.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Tester.app (in target 'Tester' from project 'Tester')
+    cd /Users/runner/work/app-appunti/app-appunti/Tester.swiftpm
+    /usr/bin/touch -c /Users/runner/work/_temp/dd/Build/Products/Debug-iphonesimulator/Tester.app
+
+** BUILD SUCCEEDED **
+
+== GEOMETRIA ==
+tratti: 11  pdf: 135945 byte  38.1 ms
+CONTROLLI OK
