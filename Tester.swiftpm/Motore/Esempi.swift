@@ -14,6 +14,7 @@ enum Esempi {
             prima = p
             campioni.append(Campione(x: p.0, y: p.1, t: Double(i) / 120, v: v, alt: alt, azi: 0.8))
         }
+        if campioni.count > 1 { campioni[0].v = campioni[1].v }
         return Tratto(penna: penna, colore: colore, spessore: spessore, campioni: campioni, parametri: Parametri())
     }
 

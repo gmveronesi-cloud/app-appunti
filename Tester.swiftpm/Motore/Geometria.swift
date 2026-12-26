@@ -88,20 +88,34 @@ enum Geometria {
         guard let primo = n.first else { return [] }
         if n.count == 1 { return [cerchio(primo.p, max(primo.r, 0.15))] }
         var out: [Poligono] = [cerchio(primo.p, primo.r)]
-        var prima: (x: CGFloat, y: CGFloat)?
+        // Direzione di ogni pezzetto (i pezzetti di lunghezza nulla si saltano)
+        var pezzi: [(a: Nodo, b: Nodo, u: CGPoint, l: CGFloat)] = []
         for i in 0..<(n.count - 1) {
             let a = n[i], b = n[i + 1]
             let dx = b.p.x - a.p.x, dy = b.p.y - a.p.y
             let l = hypot(dx, dy)
             if l < 0.0001 { continue }
-            let ux = dx / l, uy = dy / l
-            // Giunto tondo solo dove la direzione cambia (meno triangoli)
-            if let pr = prima, pr.x * ux + pr.y * uy < 0.995 { out.append(cerchio(a.p, a.r)) }
-            prima = (ux, uy)
-            let ax = -uy * CGFloat(a.r), ay = ux * CGFloat(a.r)
-            let bx = -uy * CGFloat(b.r), by = ux * CGFloat(b.r)
-            out.append([CGPoint(x: a.p.x + ax, y: a.p.y + ay), CGPoint(x: b.p.x + bx, y: b.p.y + by),
-                        CGPoint(x: b.p.x - bx, y: b.p.y - by), CGPoint(x: a.p.x - ax, y: a.p.y - ay)])
+            pezzi.append((a, b, CGPoint(x: dx / l, y: dy / l), l))
+        }
+        // Dove la curva è dolce i due pezzetti condividono il bordo (niente fessure); dove è stretta, giunto tondo
+        func dolce(_ i: Int) -> CGPoint? {
+            guard i > 0, i < pezzi.count else { return nil }
+            let p = pezzi[i - 1], q = pezzi[i]
+            let cosv = p.u.x * q.u.x + p.u.y * q.u.y
+            let meta = sqrt(max(0, (1 - cosv) / 2))
+            guard cosv > 0.9, meta * CGFloat(q.a.r) < min(p.l, q.l) / 2 else { return nil }
+            let x = p.u.x + q.u.x, y = p.u.y + q.u.y
+            let m = hypot(x, y)
+            return CGPoint(x: x / m, y: y / m)
+        }
+        for (i, pz) in pezzi.enumerated() {
+            let inizio = dolce(i), fine = dolce(i + 1)
+            if i > 0, inizio == nil { out.append(cerchio(pz.a.p, pz.a.r)) }
+            let da = inizio ?? pz.u, db = fine ?? pz.u
+            let ax = -da.y * CGFloat(pz.a.r), ay = da.x * CGFloat(pz.a.r)
+            let bx = -db.y * CGFloat(pz.b.r), by = db.x * CGFloat(pz.b.r)
+            out.append([CGPoint(x: pz.a.p.x + ax, y: pz.a.p.y + ay), CGPoint(x: pz.b.p.x + bx, y: pz.b.p.y + by),
+                        CGPoint(x: pz.b.p.x - bx, y: pz.b.p.y - by), CGPoint(x: pz.a.p.x - ax, y: pz.a.p.y - ay)])
         }
         let ultimo = n[n.count - 1]
         out.append(cerchio(ultimo.p, ultimo.r))

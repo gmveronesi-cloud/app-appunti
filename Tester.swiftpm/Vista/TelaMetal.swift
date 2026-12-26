@@ -329,13 +329,18 @@ final class TelaNostra: UIView, UIGestureRecognizerDelegate {
 
     private func campione(_ t: UITouch, aggiornaVelocita: Bool) -> Campione {
         let p = t.preciseLocation(in: self)
-        var v = ultimo?.v ?? 0
+        var v = max(ultimo?.v ?? 0, 0)
         if let u = ultimo, t.timestamp > u.t {
             let grezza = Double(hypot(p.x - u.p.x, p.y - u.p.y)) / (t.timestamp - u.t)
             // Filtro solo sulla velocità (spessore): la posizione non si tocca
-            v = u.v + (grezza - u.v) * 0.18
+            // Il primo movimento vale per intero: partire da zero lascerebbe un grumo a inizio tratto
+            v = u.v < 0 ? grezza : u.v + (grezza - u.v) * 0.18
         }
-        if aggiornaVelocita { ultimo = (p, t.timestamp, v) }
+        if aggiornaVelocita {
+            ultimo = (p, t.timestamp, ultimo == nil ? -1 : v)
+            // Il primo campione prende la velocità del secondo
+            if inCorso?.campioni.count == 1 { inCorso?.campioni[0].v = v }
+        }
         let q = pagina(p)
         let matita = t.type == .pencil
         return Campione(x: Double(q.x), y: Double(q.y), t: t.timestamp, v: v,
