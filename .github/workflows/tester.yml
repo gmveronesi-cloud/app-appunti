@@ -1,0 +1,66 @@
+name: Tester
+
+# Prova della geometria su Mac, compilazione per simulatore e schermata con i tratti di esempio. Esito sul ramo "esiti-tester".
+on:
+  push:
+    paths:
+      - 'Tester.swiftpm/**'
+      - 'prove/tester/**'
+      - '.github/workflows/tester.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: tester-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  tester:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scegli l'Xcode più recente
+        run: |
+          LATEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$LATEST" ]; then sudo xcode-select -s "$LATEST/Contents/Developer"; fi
+      - name: Prova della geometria
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/esito" "$RUNNER_TEMP/src"
+          cp prove/tester/esempi.swift "$RUNNER_TEMP/src/main.swift"
+          M=Tester.swiftpm/Motore
+          swiftc -O "$RUNNER_TEMP/src/main.swift" $M/Modello.swift $M/Geometria.swift $M/Disegno.swift $M/Esempi.swift -o "$RUNNER_TEMP/prova" > "$RUNNER_TEMP/esito/geometria.txt" 2>&1
+          "$RUNNER_TEMP/prova" "$RUNNER_TEMP/esito" >> "$RUNNER_TEMP/esito/geometria.txt" 2>&1
+      - name: Compila per simulatore iPad
+        working-directory: Tester.swiftpm
+        run: |
+          set -o pipefail
+          xcodebuild build -scheme Tester -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Schermata nel simulatore
+        continue-on-error: true
+        run: |
+          APP=$(find "$RUNNER_TEMP/dd" -name "Tester.app" -type d | head -1)
+          DEV=$(xcrun simctl list devices available | grep -E "iPad" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          SIMCTL_CHILD_APT_DEMO=1 xcrun simctl launch "$DEV" it.cristina.tester
+          sleep 12
+          xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/esito/schermata.png"
+          cp ~/Library/Logs/DiagnosticReports/Tester*.ips "$RUNNER_TEMP/esito/" 2>/dev/null || true
+      - name: Salva esito sul ramo "esiti-tester"
+        if: always()
+        run: |
+          OUT="$RUNNER_TEMP/esito"; mkdir -p "$OUT"
+          { echo "commit: $GITHUB_SHA"; echo "== ERRORI =="; grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -80; echo "== AVVISI =="; grep -E "warning:" "$RUNNER_TEMP/build.log" | sort -u | head -40; echo "== FINE LOG =="; tail -15 "$RUNNER_TEMP/build.log"; echo "== GEOMETRIA =="; cat "$OUT/geometria.txt"; } > "$OUT/riassunto.txt" 2>&1 || true
+          cd "$OUT"
+          git init -q -b esiti-tester
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -q -m "Esito Tester $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" esiti-tester

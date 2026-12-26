@@ -8,6 +8,9 @@ on:
       - '**.md'
       - 'docs/**'
       - 'prove/**'
+      - 'Tester.swiftpm/**'
+      - '.github/workflows/tester.yml'
+      - '.github/workflows/pacchetto-tester.yml'
   pull_request:
   workflow_dispatch:
     inputs:
