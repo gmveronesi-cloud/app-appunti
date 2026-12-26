@@ -1,0 +1,6 @@
+commit: ef39c59651bbbe319f900535db95df0a66e70428
+-rw-r--r--  1 runner  staff  330624 Dec 26 18:40 Tester.ipa
+  "CFBundleIdentifier" => "it.cristina.tester"
+  "CFBundleShortVersionString" => "0.1"
+  "CFBundleVersion" => "1"
+  "MinimumOSVersion" => "17.0"
