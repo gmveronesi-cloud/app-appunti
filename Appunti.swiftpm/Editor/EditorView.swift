@@ -261,11 +261,12 @@ struct EditorView: View {
             SelettoreDocumento(
                 titolo: "Files annotati",
                 aperti: Set(store.schede.map { $0.id }),
-                scegli: { d in
+                scegli: { _ in },
+                annulla: { mostraAnnotati = false },
+                scegliPiu: { lista in
                     mostraAnnotati = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { aggiungiPagineAnnotate(da: d) }
-                },
-                annulla: { mostraAnnotati = false }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { aggiungiPagineAnnotate(da: lista) }
+                }
             )
             .dimensioneSelettore()
             .aptPannello()
@@ -1122,16 +1123,20 @@ struct EditorView: View {
         }
     }
 
-    /// File della Libreria scelto: una sola pagina si aggiunge subito, altrimenti si sceglie quali pagine (come per «Da Files»)
-    private func aggiungiPagineAnnotate(da d: AptDoc) {
-        guard let doc = PDFDocument(url: d.url), doc.pageCount > 0 else {
-            modelloAttivo.message = "Non riesco a leggere il file scelto."
-            return
+    /// File della Libreria scelti: un solo file di una pagina si aggiunge subito, altrimenti si sceglie quali pagine (come per «Da Files»)
+    private func aggiungiPagineAnnotate(da lista: [AptDoc]) {
+        var docs: [PDFDocument] = []
+        var illeggibili: [String] = []
+        for d in lista {
+            if let doc = PDFDocument(url: d.url), doc.pageCount > 0 { docs.append(doc) } else { illeggibili.append(d.name) }
         }
-        if doc.pageCount == 1 {
-            modelloAttivo.aggiungiPagine(da: doc, indici: [0])
+        if !illeggibili.isEmpty { modelloAttivo.message = "Non riesco a leggere: " + illeggibili.joined(separator: ", ") }
+        guard !docs.isEmpty else { return }
+        if docs.count == 1, docs[0].pageCount == 1 {
+            modelloAttivo.aggiungiPagine(da: docs[0], indici: [0])
         } else {
-            documentoScelto = DocumentoScelto(documento: doc, nome: d.name, aggiungeAlDocumento: true)
+            let nome = lista.count == 1 ? lista[0].name : "\(docs.count) file"
+            documentoScelto = DocumentoScelto(documenti: docs, nome: nome, aggiungeAlDocumento: true)
         }
     }
 

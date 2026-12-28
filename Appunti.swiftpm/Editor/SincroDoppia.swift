@@ -96,6 +96,7 @@ extension NotesModel {
                 caricando = true
                 canvas.drawing = nuovo
                 caricando = false
+                forzaDisegno(canvas)
                 cambiata = true
             }
         } else {

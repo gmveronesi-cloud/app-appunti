@@ -83,10 +83,12 @@ extension AptStore {
                 foto.append(img)
             }
         }
-        if !pdf.isEmpty { importPDFs(pdf, into: parent) }
+        let copiati = pdf.isEmpty ? [] : importPDFs(pdf, into: parent).map { $0.lastPathComponent }
         if !foto.isEmpty { addImages(foto, merge: false, into: parent) }
         for u in urls { try? FileManager.default.removeItem(at: u.deletingLastPathComponent()) }
-        return (folder(parent)?.docs ?? []).filter { !prima.contains($0.id) }
+        // Nell'ordine in cui sono arrivati (le foto, riunite in un PDF, in fondo)
+        let posto = { (d: AptDoc) in copiati.firstIndex(of: d.url.lastPathComponent) ?? copiati.count }
+        return (folder(parent)?.docs ?? []).filter { !prima.contains($0.id) }.sorted { posto($0) < posto($1) }
     }
 
     func scartaArrivo() {
@@ -97,6 +99,13 @@ extension AptStore {
     /// Apre il documento: nell'Editor già aperto come nuova scheda, oppure aprendo l'Editor
     func apriDocumento(_ d: AptDoc) {
         if openDocument == nil { openDocument = d } else { richiestaApri = d }
+    }
+
+    /// Apre tutti i documenti, ognuno in una scheda: davanti il primo
+    func apriDocumenti(_ docs: [AptDoc]) {
+        guard let primo = docs.first else { return }
+        for d in docs where !schede.contains(where: { $0.id == d.id }) { schede.append(d) }
+        apriDocumento(primo)
     }
 
     func mostraMessaggio(_ testo: String) {
@@ -250,10 +259,9 @@ struct SceltaArrivoView: View {
             .padding(.horizontal, 24)
             VStack(spacing: 10) {
                 Button {
-                    let d = docs[0]
-                    PresentatoreArrivo.chiudi { store.apriDocumento(d) }
+                    PresentatoreArrivo.chiudi { store.apriDocumenti(docs) }
                 } label: {
-                    Text("Apri ora").font(.system(size: 16, weight: .semibold)).frame(maxWidth: .infinity)
+                    Text(docs.count == 1 ? "Apri ora" : "Apri tutti").font(.system(size: 16, weight: .semibold)).frame(maxWidth: .infinity)
                 }
                 .aptProminentButton()
                 Button {

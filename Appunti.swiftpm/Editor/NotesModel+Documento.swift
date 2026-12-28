@@ -205,6 +205,7 @@ extension NotesModel {
         canvas.drawing = salvato.transformed(using: CGAffineTransform(scaleX: fattore, y: fattore))
         caricando = false
         trattiSalvati[page] = nil
+        forzaDisegno(canvas)
     }
 
     @objc func zoomCambiato() {

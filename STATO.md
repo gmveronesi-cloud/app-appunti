@@ -60,6 +60,12 @@ Nessun problema aperto sul codice. Le ricerche (PDF e selettore documento) usano
 **Prossimi passi:** (a) aspettare nuove richieste o segnalazioni di Cristina (in caso di problema: rapporto «Diagnosi»); (b) punto 2 di «Prossimi passi» (più giri app↔Anteprima su «Segnalini», tratti a matita/pastello/acquerello, documento lungo); (c) in sospeso: mostrare il commit installato in Impostazioni e nel rapporto (offerto, non approvato).
 **Metodo di lavoro valido anche per la prossima chat:** regola di chiusura «genero ipa?» (solo con «ok»/«vai» si genera: workflow `pacchetto.yml` con `workflow_dispatch` via API con header `Content-Type: application/json`, poi ramo `ipa`); esito compilazione sul ramo `esiti` (`git fetch origin +esiti:refs/remotes/origin/esiti`, `git show origin/esiti:riassunto.txt`, prima riga = commit); quando un problema non si capisce dal codice, chiedere il rapporto «Diagnosi» invece di tirare a indovinare.
 
+## 28/12/2026 (pomeriggio) — DA VERIFICARE su iPad
+- «Files annotati» e sfondi «Modelli creati da me»: scelta multipla. «Apri tutti» dopo condivisione: una scheda per file, davanti il primo.
+- Tratti non disegnati finché non si scriveva+annullava: `forzaDisegno` dopo il caricamento (ipotesi: PencilKit non ridisegna; non riproducibile qui).
+- Annulla dopo spostamento toglieva l'ultimo tratto: PencilKit avvisava del tratto dopo la fine e il passo restava aperto. Ora dal codice si usa `imposta(_:su:)`.
+- Ricerca PDF: scorrimento esplicito fino alla parola (`RicercaPDF.porta`), risultato corrente arancione.
+
 ## 28/12/2026 — inserimento di più elementi insieme (DA VERIFICARE su iPad)
 Causa: trascina/incolla usavano un solo «posto» (`fileTrascinato`): di più file ne restava uno; i selettori file nell'Editor permettevano un solo file; più immagini sul foglio si sovrapponevano.
 Ora: selezione multipla in «Da Files»/«Aggiungi da file»; trascina e incolla raccolgono tutto (`Lotto` in MenuTenuto); SceltaPagine mostra le pagine di tutti i file (un solo annulla); più immagini a griglia;

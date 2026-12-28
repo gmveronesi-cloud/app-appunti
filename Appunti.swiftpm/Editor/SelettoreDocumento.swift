@@ -35,7 +35,10 @@ struct SelettoreDocumento: View {
     let aperti: Set<String>
     let scegli: (AptDoc) -> Void
     let annulla: () -> Void
+    /// Se c'è, si possono scegliere più file (nell'ordine in cui si toccano) e confermare con «Aggiungi»
+    var scegliPiu: (([AptDoc]) -> Void)? = nil
 
+    @State private var scelti: [AptDoc] = []
     @State private var testo = ""
     @State private var tastiera = false
     @State private var aperte: Set<String>? = AptSelettoreMemoria.carica()
@@ -98,6 +101,11 @@ struct SelettoreDocumento: View {
             .overlay(RoundedRectangle(cornerRadius: AptTema.raggioS, style: .continuous)
                 .stroke(tastiera ? AptTema.accento : AptTema.linea, lineWidth: 1))
             Button("Annulla", action: annulla).buttonStyle(AptStileSecondario())
+            if let scegliPiu {
+                Button("Aggiungi \(scelti.count)") { scegliPiu(scelti) }
+                    .buttonStyle(AptStilePrimario())
+                    .disabled(scelti.isEmpty)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -130,10 +138,7 @@ struct SelettoreDocumento: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(recenti) { d in
-                        RigaRecente(doc: d, aperto: aperti.contains(d.id)) {
-                            tastiera = false
-                            scegli(d)
-                        }
+                        RigaRecente(doc: d, aperto: aperti.contains(d.id), ordine: ordine(d)) { tocca(d) }
                     }
                 }
                 .padding(.horizontal, 6)
@@ -288,10 +293,7 @@ struct SelettoreDocumento: View {
         switch r.tipo {
         case .file(let d):
             RigaSelettore(doc: d, aperto: aperti.contains(d.id), mostraCartella: false,
-                          rientro: 14 + CGFloat(min(r.livello, 6)) * 22 + 26, compatta: true) {
-                tastiera = false
-                scegli(d)
-            }
+                          rientro: 14 + CGFloat(min(r.livello, 6)) * 22 + 26, compatta: true, ordine: ordine(d)) { tocca(d) }
         case .raccolta, .cartella:
             let raccolta: Bool = { if case .raccolta = r.tipo { return true } else { return false } }()
             VStack(spacing: 0) {
@@ -358,10 +360,16 @@ struct SelettoreDocumento: View {
     // MARK: Riga di un file
 
     private func riga(_ d: AptDoc, mostraCartella: Bool = false) -> some View {
-        RigaSelettore(doc: d, aperto: aperti.contains(d.id), mostraCartella: mostraCartella) {
-            tastiera = false
-            scegli(d)
-        }
+        RigaSelettore(doc: d, aperto: aperti.contains(d.id), mostraCartella: mostraCartella, ordine: ordine(d)) { tocca(d) }
+    }
+
+    /// Posizione del file fra quelli scelti (nil = non scelto)
+    private func ordine(_ d: AptDoc) -> Int? { scelti.firstIndex { $0.id == d.id }.map { $0 + 1 } }
+
+    private func tocca(_ d: AptDoc) {
+        tastiera = false
+        guard scegliPiu != nil else { scegli(d); return }
+        if let i = scelti.firstIndex(where: { $0.id == d.id }) { scelti.remove(at: i) } else { scelti.append(d) }
     }
 }
 
@@ -372,6 +380,7 @@ private struct RigaSelettore: View {
     let mostraCartella: Bool
     var rientro: CGFloat = 10
     var compatta: Bool = false
+    var ordine: Int? = nil
     let tocco: () -> Void
     @State private var info: AptDocInfo?
 
@@ -396,6 +405,7 @@ private struct RigaSelettore: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
+                if let ordine { SegnoScelta(numero: ordine) }
             }
             .padding(.leading, rientro)
             .padding(.trailing, 10)
@@ -422,6 +432,7 @@ private struct RigaSelettore: View {
 private struct RigaRecente: View {
     let doc: AptDoc
     let aperto: Bool
+    var ordine: Int? = nil
     let tocco: () -> Void
     @State private var info: AptDocInfo?
 
@@ -446,6 +457,7 @@ private struct RigaRecente: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
+                if let ordine { SegnoScelta(numero: ordine) }
             }
             .padding(.horizontal, 8)
             .frame(height: 42)
@@ -457,6 +469,18 @@ private struct RigaRecente: View {
         .task(id: doc.id + "|\(doc.modDate.timeIntervalSince1970)") {
             info = await AptDocInfoLoader.load(doc)
         }
+    }
+}
+
+/// Numero d'ordine accanto a un file scelto
+private struct SegnoScelta: View {
+    let numero: Int
+    var body: some View {
+        Text("\(numero)")
+            .font(.system(size: 12, weight: .bold))
+            .foregroundColor(AptTema.suAccento)
+            .frame(width: 22, height: 22)
+            .background(AptTema.accento, in: Circle())
     }
 }
 

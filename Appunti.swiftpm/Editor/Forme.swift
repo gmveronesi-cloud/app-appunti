@@ -333,7 +333,7 @@ final class FormePencil: NSObject, UIGestureRecognizerDelegate {
 
         var d = disegnoPrima
         d.strokes[d.strokes.count - 1] = nuovo
-        t.drawing = d
+        model?.imposta(d, su: t)
         registra(t, da: disegnoPrima, a: d)
         model?.segnaModificato()
     }

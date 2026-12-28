@@ -93,7 +93,7 @@ extension LazoSelezione {
             for i in selezione where tutti.indices.contains(i) {
                 tutti[i] = Self.spostato(base.strokes[i], m, scala: scala)
             }
-            tela.drawing = PKDrawing(strokes: tutti)
+            model?.imposta(PKDrawing(strokes: tutti), su: tela)
         }
         stratoTratti = nil
         // L'immagine resta un attimo, finché PencilKit ha disegnato i tratti: nessun lampo
@@ -105,9 +105,9 @@ extension LazoSelezione {
         if let strato = stratoTratti {
             strato.removeFromSuperlayer()
             stratoTratti = nil
-            if let tela, let prima = disegnoPrima { tela.drawing = prima }
+            if let tela, let prima = disegnoPrima { model?.imposta(prima, su: tela) }
         } else if let tela, let prima = disegnoPrima, fase != .disegno {
-            tela.drawing = prima
+            model?.imposta(prima, su: tela)
         }
     }
 }

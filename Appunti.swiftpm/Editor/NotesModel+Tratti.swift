@@ -90,23 +90,45 @@ extension NotesModel {
             }
         } else {
             let v = VoceTratti(rimossi: rim, aggiunti: agg)
-            voceInCorso[pagina] = v
+            // Si resta «aperti» solo mentre lo strumento è in uso: PencilKit può avvisare del tratto DOPO la fine, e quel passo,
+            // rimasto aperto, inghiottiva lo spostamento successivo (annullandolo spariva anche l'ultimo tratto scritto).
+            if inizioUso != nil { voceInCorso[pagina] = v }
             registraVoce(v, pagina: pagina)
         }
     }
 
-    /// Modifica fatta dal lazo o dalle forme (la tela è già cambiata da `prima` a `dopo`)
+    /// Cambia il disegno della tela dal codice senza che risulti un tratto scritto a mano (l'annulla lo registra chi chiama)
+    func imposta(_ disegno: PKDrawing, su tela: PKCanvasView) {
+        let prima = caricando
+        caricando = true
+        tela.drawing = disegno
+        caricando = prima
+    }
+
+    /// Modifica fatta dal lazo o dalle forme (la tela è già cambiata da `prima` a `dopo`, con `imposta`)
     func registraTratti(_ tela: PKCanvasView, da prima: PKDrawing, a dopo: PKDrawing) {
         guard let p = pagina(di: tela) else { return }
-        // Se PencilKit ha già avvisato del cambio (succede anche per le modifiche fatte dal codice), il passo è già registrato
-        if voceInCorso[p] != nil, let foto = ultimiTratti[p] {
-            let d = differenza(foto, tuttiITratti(p))
-            if d.rimossi.isEmpty && d.aggiunti.isEmpty { voceInCorso[p] = nil; return }
-        }
         let (rim, agg) = differenza(prima.strokes, dopo.strokes)
         voceInCorso[p] = nil
-        if !(rim.isEmpty && agg.isEmpty) { registraVoce(VoceTratti(rimossi: rim, aggiunti: agg), pagina: p) }
+        if !(rim.isEmpty && agg.isEmpty) {
+            registraVoce(VoceTratti(rimossi: rim, aggiunti: agg), pagina: p)
+            segnaModificato(p)
+        }
         ultimiTratti[p] = tuttiITratti(p)
+    }
+
+    /// Dopo aver messo sulla tela i tratti letti dal file, PencilKit a volte non li disegna finché non cambia qualcosa (bisognava
+    /// scrivere e annullare). Si svuota e si rimette lo stesso disegno: subito dopo la comparsa e ancora un momento più tardi.
+    func forzaDisegno(_ tela: PKCanvasView) {
+        for ritardo in [0.15, 0.7] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + ritardo) { [weak self, weak tela] in
+                guard let self, let tela, self.inizioUso == nil, !self.applicandoTratti, self.lazo?.stratoTratti == nil else { return }
+                let disegno = tela.drawing
+                guard !disegno.strokes.isEmpty else { return }
+                self.imposta(PKDrawing(), su: tela)
+                self.imposta(disegno, su: tela)
+            }
+        }
     }
 
     /// PencilKit a volte non ridisegna la tela dopo `drawing = …`: il tratto annullato resta visibile (o sparisce) finché non si fa
@@ -233,7 +255,7 @@ extension NotesModel {
         stilografiaFatti.insert(ultimo.path.creationDate)
         var d = prima
         d.strokes[d.strokes.count - 1] = nuovo
-        t.drawing = d
+        imposta(d, su: t)
         registraTratti(t, da: prima, a: d)
         segnaModificato()
     }

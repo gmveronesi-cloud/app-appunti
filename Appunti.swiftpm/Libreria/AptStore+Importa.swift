@@ -31,8 +31,11 @@ extension AptStore {
     }
 
     /// Importa PDF e file Word (.docx/.doc): i Word diventano PDF (il testo non resta modificabile, il resto sì come ogni PDF).
-    func importPDFs(_ urls: [URL], into parent: String) {
-        guard let pURL = url(for: parent) else { return }
+    /// Restituisce i file copiati, nell'ordine ricevuto (i Word arrivano dopo, a conversione finita)
+    @discardableResult
+    func importPDFs(_ urls: [URL], into parent: String) -> [URL] {
+        guard let pURL = url(for: parent) else { return [] }
+        var copiati: [URL] = []
         for u in urls {
             let base = u.deletingPathExtension().lastPathComponent
             if TipoWord.eWord(u) {
@@ -59,9 +62,10 @@ extension AptStore {
             let acc = u.startAccessingSecurityScopedResource()
             defer { if acc { u.stopAccessingSecurityScopedResource() } }
             let dest = AptFS.uniqueURL(in: pURL, base: base, ext: "pdf")
-            do { try AptFS.copy(u, to: dest) } catch { fail(error) }
+            do { try AptFS.copy(u, to: dest); copiati.append(dest) } catch { fail(error) }
         }
         reload()
+        return copiati
     }
 
     /// Foto → PDF. merge = true: un unico PDF con una pagina per foto. merge = false: un PDF per foto.

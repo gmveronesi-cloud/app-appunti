@@ -41,7 +41,9 @@ struct PaginaModelli: View {
     @State private var atutte = false
     @State private var coloreInModifica: Int?
     @State private var mostraAlbum = false
-    @State private var fotoScelta: PhotosPickerItem?
+    @State private var fotoScelte: [PhotosPickerItem] = []
+    /// Immagini ancora da ritagliare quando se ne scelgono più d'una
+    @State private var codaRitagli: [RichiestaRitaglio] = []
     @State private var mostraFile = false
     @State private var daRitagliare: RichiestaRitaglio?
 
@@ -93,12 +95,15 @@ struct PaginaModelli: View {
             if modo == .modifica && possibileATutte { barraBassa }
         }
         .background(AptTema.sfondo.ignoresSafeArea())
-        .photosPicker(isPresented: $mostraAlbum, selection: $fotoScelta, matching: .images)
-        .onChange(of: fotoScelta) { _, voce in caricaFoto(voce) }
-        .fileImporter(isPresented: $mostraFile, allowedContentTypes: [.pdf, .image]) { risultato in
-            if case .success(let url) = risultato { importaFile(url) }
+        .photosPicker(isPresented: $mostraAlbum, selection: $fotoScelte, matching: .images)
+        .onChange(of: fotoScelte) { _, voci in caricaFoto(voci) }
+        .fileImporter(isPresented: $mostraFile, allowedContentTypes: [.pdf, .image], allowsMultipleSelection: true) { risultato in
+            if case .success(let urls) = risultato {
+                for url in urls { importaFile(url) }
+                prossimoRitaglio()
+            }
         }
-        .fullScreenCover(item: $daRitagliare) { r in
+        .fullScreenCover(item: $daRitagliare, onDismiss: { prossimoRitaglio() }) { r in
             RitagliaModello(richiesta: r, usa: { img in
                 salvaPersonale(img, r.formato)
                 daRitagliare = nil
@@ -311,14 +316,24 @@ struct PaginaModelli: View {
 
     // MARK: Modelli miei: foto e file
 
-    private func caricaFoto(_ voce: PhotosPickerItem?) {
-        guard let voce else { return }
+    private func caricaFoto(_ voci: [PhotosPickerItem]) {
+        guard !voci.isEmpty else { return }
         Task {
-            if let dati = try? await voce.loadTransferable(type: Data.self), let img = UIImage(data: dati) {
-                await MainActor.run { preparaImmagine(img) }
+            var immagini: [UIImage] = []
+            for voce in voci {
+                if let dati = try? await voce.loadTransferable(type: Data.self), let img = UIImage(data: dati) { immagini.append(img) }
             }
-            await MainActor.run { fotoScelta = nil }
+            await MainActor.run {
+                for img in immagini { preparaImmagine(img) }
+                fotoScelte = []
+                prossimoRitaglio()
+            }
         }
+    }
+
+    private func prossimoRitaglio() {
+        guard daRitagliare == nil, !codaRitagli.isEmpty else { return }
+        daRitagliare = codaRitagli.removeFirst()
     }
 
     private func importaFile(_ url: URL) {
@@ -343,7 +358,7 @@ struct PaginaModelli: View {
         if abs(img.size.width / img.size.height / f.rapporto - 1) < 0.03 {
             salvaPersonale(ElaboraImmagine.finale(img, ritaglio: ElaboraImmagine.centrato(img, formato: f), formato: f), f)
         } else {
-            daRitagliare = RichiestaRitaglio(immagine: img, formato: f)
+            codaRitagli.append(RichiestaRitaglio(immagine: img, formato: f))
         }
     }
 

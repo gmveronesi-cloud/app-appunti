@@ -53,7 +53,7 @@ extension LazoSelezione {
             tutti[i] = Self.spostato(prima.strokes[i], .identity, data: base.addingTimeInterval(Double(n) * 0.00001))
         }
         let dopo = PKDrawing(strokes: tutti)
-        tela.drawing = dopo
+        model.imposta(dopo, su: tela)
         registra(tela, da: prima, a: dopo)
         model.segnaModificato()
         model.message = "Livello cambiato: lo vedi tornando alla penna."
@@ -111,7 +111,7 @@ extension LazoSelezione {
             var d = prima
             let primoNuovo = d.strokes.count
             d.strokes.append(contentsOf: Self.appunti.map { Self.spostato($0, m, data: data()) })
-            tela.drawing = d
+            model?.imposta(d, su: tela)
             registra(tela, da: prima, a: d)
             nuoviTratti = Array(primoNuovo..<d.strokes.count)
         }
@@ -171,7 +171,7 @@ extension LazoSelezione {
             cambiato = true
         }
         guard cambiato else { return false }
-        tela.drawing = PKDrawing(strokes: tutti)
+        model?.imposta(PKDrawing(strokes: tutti), su: tela)
         registra(tela, da: prima, a: tela.drawing)
         model?.segnaModificato()
         mostraRiquadro(riquadroSelezione(in: tela))
@@ -186,7 +186,7 @@ extension LazoSelezione {
             let alpha = t.ink.color.cgColor.alpha
             tutti[i] = PKStroke(ink: PKInk(t.ink.inkType, color: color.withAlphaComponent(alpha)), path: t.path, transform: t.transform, mask: t.mask)
         }
-        tela.drawing = PKDrawing(strokes: tutti)
+        model?.imposta(PKDrawing(strokes: tutti), su: tela)
         coloreCambiato = true
         model?.segnaModificato()
     }
@@ -207,7 +207,7 @@ extension LazoSelezione {
             var d = prima
             let fuori = Set(selezione)
             d.strokes = prima.strokes.enumerated().filter { !fuori.contains($0.offset) }.map { $0.element }
-            tela.drawing = d
+            model?.imposta(d, su: tela)
             registra(tela, da: prima, a: d)
         } else {
             registraSoloImmagini()
