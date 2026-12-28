@@ -66,22 +66,24 @@ extension NotesModel {
 
     // MARK: Pagina bianca nuova (annullabile)
 
-    /// Una pagina con lo sfondo scelto. Senza `formato` ha la misura di quella dopo cui va messa;
-    /// con `formato` (scelto a mano, o quello del quaderno) ha la misura di quel formato, anche diversa dalle vicine.
+    /// Una pagina con lo sfondo scelto, con le proporzioni del suo formato (quello scelto; senza, verticale o orizzontale come la
+    /// pagina dopo cui va) e larga come le altre. Non copia mai le proporzioni di una vicina (una foto, un file importato).
     func aggiungiPagina(_ modello: ModelloPagina, dopo indice: Int, formato: FormatoPagina? = nil) {
         guard let document, document.pageCount > 0 else { message = "Nessun PDF aperto."; return }
         let i = min(max(indice, 0), document.pageCount - 1)
         let riferimento = document.page(at: i)
+        // Con «Estendi pagina» la pagina nuova resta come la vicina allargata
+        let allargata = formato == nil && riferimento.map { originali[$0] != nil } == true
         let box: CGRect
-        if let formato {
-            var misura = formato.misura
-            // Larga come le altre pagine (proporzioni del formato scelto); il «gigante» resta com'è
-            if formato != .gigante, let w = NotesModel.larghezzaComune(document), w <= 1500 {
+        if allargata, let r = riferimento {
+            box = r.bounds(for: .cropBox)
+        } else {
+            let scelto = formato ?? riferimento.map { FormatoPagina.simile(a: NotesModel.misuraVista($0)) } ?? .verticale
+            var misura = scelto.misura
+            if scelto != .gigante, let w = NotesModel.larghezzaComune(document), w <= 1500 {
                 misura = CGSize(width: w, height: w * misura.height / misura.width)
             }
             box = CGRect(origin: .zero, size: misura)
-        } else {
-            box = riferimento?.bounds(for: .cropBox) ?? CGRect(x: 0, y: 0, width: 595, height: 842)
         }
         lazo?.deseleziona()
         controlloImmagini?.annullaSelezione()
@@ -95,7 +97,7 @@ extension NotesModel {
             nuova.setBounds(box, for: .cropBox)
         }
         modelli[nuova] = modello
-        if formato == nil, let r = riferimento, let o = originali[r] { originali[nuova] = o }
+        if allargata, let r = riferimento, let o = originali[r] { originali[nuova] = o }
         document.insert(nuova, at: i + 1)
         let dati = [DatiPagina(pagina: nuova, tratti: nil, immagini: [], testi: [])]
         strutturaCambiata = true
@@ -359,6 +361,14 @@ struct PresentaModelli: ViewModifier {
         return FormatoPagina.simile(a: NotesModel.misuraVista(p))
     }
 
+    /// Il formato proposto per la pagina nuova: quello della vicina se è un foglio di formato normale, altrimenti verticale
+    private func formatoProposto(_ i: Int) -> FormatoPagina {
+        guard let p = model.document?.page(at: i) else { return .verticale }
+        let m = NotesModel.misuraVista(p)
+        let f = FormatoPagina.simile(a: m)
+        return abs(m.width / max(m.height, 1) - f.rapporto) < f.rapporto * 0.03 ? f : .verticale
+    }
+
     @ViewBuilder
     private func copertina(_ r: RichiestaModelli) -> some View {
         switch r.modo {
@@ -378,11 +388,11 @@ struct PresentaModelli: ViewModifier {
             // a mano si può scegliere anche un orientamento diverso da quello delle altre pagine
             PaginaModelli(
                 modo: .inserisci,
-                formatoIniziale: model.formatoDelQuaderno ?? formatoDi(dopo),
+                formatoIniziale: model.formatoDelQuaderno ?? formatoProposto(dopo),
                 scegli: { m, f, _ in
-                    // nei PDF normali, se il formato non è cambiato la pagina resta della misura esatta delle vicine
-                    let invariato = model.quaderno == nil && f == formatoDi(dopo)
-                    model.aggiungiPagina(m, dopo: dopo, formato: invariato ? nil : f)
+                    // solo nelle pagine allargate, a formato invariato, si ripete la misura della vicina
+                    let allargata = model.document?.page(at: dopo).map { model.originali[$0] != nil } == true
+                    model.aggiungiPagina(m, dopo: dopo, formato: allargata && f == formatoDi(dopo) ? nil : f)
                 },
                 chiudi: { model.modelliRichiesti = nil }
             )

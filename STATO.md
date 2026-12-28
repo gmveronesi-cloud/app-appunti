@@ -64,6 +64,7 @@ Nessun problema aperto sul codice. Le ricerche (PDF e selettore documento) usano
 - Causa del bianco attorno alle pagine aggiunte: `getDrawingTransform` non ingrandisce mai. Corretto in `paginaStandard`. Le pagine già salvate col bordo vanno eliminate e riaggiunte.
 - `allaLarghezza`: porta una pagina alla larghezza comune insieme a tratti, foto, testi e collegamenti (apertura, «Aggiungi», incolla, pagina nuova, immagini). Escluse: ruotate con scritte, allargate, «giganti».
 - Griglia pagine: celle tutte uguali (0,75), pagina centrata.
+- Pagina bianca nuova: proporzioni del formato (non della vicina), larghezza comune (segnalato da Cristina 28/12 dopo una foto).
 - Tocco singolo col dito su punto libero = strumento scelto, rifatto torna indietro (`NotesModel+ToccoSingolo`, Impostazioni; spento di default). Cristina 28/12: nessun falso scatto, ma voleva il cambio immediato: tolte le attese (1 s dopo la Pencil, 0,12 s). Da verificare il palmo; alternativa concordata: tre dita.
 
 ## 28/12/2026 (pomeriggio) — DA VERIFICARE su iPad
