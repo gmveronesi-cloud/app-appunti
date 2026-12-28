@@ -137,7 +137,7 @@ struct ImpostazioniEditor: View {
         let fondo: Color = scelto ? AptTema.accentoTenue : Color.clear
         let bordo: Color = scelto ? AptTema.accento : AptTema.linea
         let forma = RoundedRectangle(cornerRadius: 10)
-        let icona = IconaSimbolo(nome: t.icona, corpo: 22, inchiostro: inchiostro(t))
+        let icona = IconaSimbolo(nome: t.tipo.icona, corpo: 22, inchiostro: inchiostro(t))
         return Button { model.strumentoDelTocco = t.id } label: {
             icona
                 .foregroundStyle(AptTema.testo)
