@@ -3,7 +3,7 @@
 Tenere questo file sotto 10 KB. Il passato sta in `docs/storico.md` (non rileggerlo: solo `grep`). Vincoli di design: documento del Progetto `stato-e-metodo-app-appunti.md`.
 
 ## Punto di ripresa (28/12/2026)
-Ultimo IPA consegnato: f275070. In `main` ma non ancora in un IPA: tocco singolo immediato, proporzioni della pagina bianca nuova, condivisione di più file (compilazione da verificare).
+Ultimo IPA consegnato: a246a00 (28/12, compila 0 errori): include tocco singolo immediato, pagina bianca, condivisione di più file. DA VERIFICARE su iPad.
 
 **Da verificare su iPad:**
 - Condivisione di più file da Files/Drive → icona app (in diagnosi voci «arrivo»).
