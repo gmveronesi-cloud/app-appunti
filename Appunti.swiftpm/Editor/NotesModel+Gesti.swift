@@ -69,7 +69,12 @@ extension NotesModel {
         let oss = OsservaTocchi()
         oss.cancelsTouchesInView = false
         oss.quando = { [weak self] in self?.quandoToccato?() }
+        oss.quandoPencil = { [weak self] in self?.ultimaPencil = Date() }
         v.addGestureRecognizer(oss)
+        let uno = UnDitoTap(target: self, action: #selector(unDitoTap(_:)))
+        uno.cancelsTouchesInView = false
+        uno.delegate = self
+        v.addGestureRecognizer(uno)
         let pi = UIPencilInteraction()
         pi.delegate = self
         v.addInteraction(pi)

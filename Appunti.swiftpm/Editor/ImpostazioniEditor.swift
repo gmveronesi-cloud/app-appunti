@@ -89,6 +89,8 @@ struct ImpostazioniEditor: View {
                 Button("Scarta i tratti non salvati") { chiediScarto = true }
                     .buttonStyle(AptStileContorno(pericolo: true))
                 Toggle("Tocco con due dita = annulla", isOn: $model.dueDitaAnnulla)
+                Toggle("Tocco con un dito = cambia strumento", isOn: $model.toccoCambiaStrumento)
+                if model.toccoCambiaStrumento { sceltaStrumentoTocco }
                 Toggle("Rette e forme con la Pencil ferma", isOn: $model.formeFerma)
                 HStack {
                     Text("Penna screenshot: dove va")
@@ -115,6 +117,29 @@ struct ImpostazioniEditor: View {
         .confirmationDialog("Scartare i tratti non salvati?", isPresented: $chiediScarto, titleVisibility: .visible) {
             Button("Scarta", role: .destructive) { model.discardUnsaved() }
             Button("Annulla", role: .cancel) {}
+        }
+    }
+
+    /// Gli strumenti della barra in fila: si tocca quello da usare col tocco singolo (il Testo no: lì il tocco scrive)
+    private var sceltaStrumentoTocco: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(model.strumenti.filter { $0.tipo != .testo }) { t in
+                    Button { model.strumentoDelTocco = t.id } label: {
+                        IconaSimbolo(nome: t.icona, corpo: 22,
+                                     inchiostro: [.penna, .evidenziatore, .matita].contains(t.tipo) ? Color(t.colore.ui) : nil)
+                            .foregroundStyle(AptTema.testo)
+                            .frame(width: 44, height: 44)
+                            .background(RoundedRectangle(cornerRadius: 10)
+                                .fill(model.strumentoDelTocco == t.id ? AptTema.accentoTenue : .clear))
+                            .overlay(RoundedRectangle(cornerRadius: 10)
+                                .stroke(model.strumentoDelTocco == t.id ? AptTema.accento : AptTema.linea, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(t.tipo.nome)
+                }
+            }
+            .padding(1)
         }
     }
 

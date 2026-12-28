@@ -278,8 +278,10 @@ extension NotesModel {
 /// Osserva i tocchi senza intercettarli: serve a sapere in quale riquadro si sta lavorando
 final class OsservaTocchi: UIGestureRecognizer {
     var quando: (() -> Void)?
+    var quandoPencil: (() -> Void)?
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if touches.contains(where: { $0.type == .pencil }) { quandoPencil?() }
         quando?()
         state = .failed
     }

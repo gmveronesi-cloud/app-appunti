@@ -135,6 +135,13 @@ final class NotesModel: NSObject, ObservableObject, PDFPageOverlayViewProvider, 
 
     /// Strumento usato subito prima di quello attuale (per il doppio tocco sulla Pencil)
     var precedente: UUID?
+    // Tocco singolo col dito = strumento scelto (vedi NotesModel+ToccoSingolo)
+    @Published var toccoCambiaStrumento: Bool { didSet { Self.d.set(toccoCambiaStrumento, forKey: "ed.toccoAttivo") } }
+    @Published var strumentoDelTocco: UUID? { didSet { Self.d.set(strumentoDelTocco?.uuidString, forKey: "ed.toccoStrumento") } }
+    var ritornoDalTocco: UUID?
+    var ultimaPencil = Date.distantPast
+    var menuAperti = 0
+    var menuChiuso = Date.distantPast
 
     var corrente: Strumento? {
         strumenti.first { $0.id == selezionato } ?? strumenti.first
@@ -161,6 +168,8 @@ final class NotesModel: NSObject, ObservableObject, PDFPageOverlayViewProvider, 
         palliniEvid = pEvid
         ditoDisegna = Self.d.bool(forKey: "ed.ditoDisegna")
         dueDitaAnnulla = Self.d.object(forKey: "ed.dueDita") == nil ? true : Self.d.bool(forKey: "ed.dueDita")
+        toccoCambiaStrumento = Self.d.bool(forKey: "ed.toccoAttivo")
+        strumentoDelTocco = Self.d.string(forKey: "ed.toccoStrumento").flatMap { UUID(uuidString: $0) }
         doppioTocco = DoppioTocco(rawValue: Self.d.string(forKey: "ed.doppioTocco") ?? "") ?? .gomma
         formeFerma = Self.d.object(forKey: "ed.formeFerma") == nil ? true : Self.d.bool(forKey: "ed.formeFerma")
         destinazioneCattura = DestinazioneCattura(rawValue: Self.d.string(forKey: "ed.cattura2") ?? "") ?? .vassoio
