@@ -321,13 +321,13 @@ struct EditorView: View {
         .sheet(item: $documentoScelto) { d in
             SceltaPagine(
                 scelto: d,
-                aggiungi: { indici in
+                aggiungi: { scelte in
                     documentoScelto = nil
                     if d.aggiungeAlDocumento {
-                        modelloAttivo.aggiungiPagine(da: d.documento, indici: indici)
+                        modelloAttivo.aggiungiPagine(scelte)
                         return
                     }
-                    let pagine = indici.compactMap { d.documento.page(at: $0) }.compactMap { ConvertitoreDocumento.immagine($0) }
+                    let pagine = scelte.flatMap { s in s.indici.compactMap { s.documento.page(at: $0) } }.compactMap { ConvertitoreDocumento.immagine($0) }
                     modelloAttivo.inserisciDocumento(pagine)
                 },
                 annulla: { documentoScelto = nil }
@@ -345,6 +345,7 @@ struct EditorView: View {
                     if let dati = try? await s.loadTransferable(type: Data.self) { tutte.append(dati) }
                 }
                 modelloAttivo.aggiungiImmaginiComePagine(tutte)
+                if tutte.count < scelte.count { modelloAttivo.message = "\(scelte.count - tutte.count) foto su \(scelte.count) non si sono caricate: riprova con quelle." }
             }
         }
         .onChange(of: fotoScelta) { _, scelte in
@@ -356,16 +357,18 @@ struct EditorView: View {
                     if let dati = try? await s.loadTransferable(type: Data.self) { tutte.append(dati) }
                 }
                 modelloAttivo.inserisciImmagini(tutte)
+                if tutte.count < scelte.count { modelloAttivo.message = "\(scelte.count - tutte.count) foto su \(scelte.count) non si sono caricate: riprova con quelle." }
             }
         }
         .fileImporter(isPresented: $mostraFile,
                       allowedContentTypes: fileMisto ? [.image, .pdf, .plainText, .rtf, .html] + TipoWord.tipi
-                                                     : (fileDocumento ? [.pdf, .plainText, .rtf, .html] + TipoWord.tipi : [.image])) { esito in
-            guard case .success(let url) = esito else { return }
-            importaFile(url, modello: modelloAttivo, misto: fileMisto, documentoFile: fileDocumento, aggiungiAlFile: aggiungeAlDocumento)
+                                                     : (fileDocumento ? [.pdf, .plainText, .rtf, .html] + TipoWord.tipi : [.image]),
+                      allowsMultipleSelection: true) { esito in
+            guard case .success(let urls) = esito else { return }
+            importaFile(urls, modello: modelloAttivo, misto: fileMisto, documentoFile: fileDocumento, aggiungiAlFile: aggiungeAlDocumento)
         }
-        .onChange(of: model.fileTrascinato) { _, url in accogliTrascinato(url, modello: model) }
-        .onChange(of: secondario.fileTrascinato) { _, url in accogliTrascinato(url, modello: secondario) }
+        .onChange(of: model.fileTrascinati) { _, urls in accogliTrascinati(urls, modello: model) }
+        .onChange(of: secondario.fileTrascinati) { _, urls in accogliTrascinati(urls, modello: secondario) }
         .onChange(of: model.pdfTrascinato?.id) { _, _ in
             if let d = model.pdfTrascinato { model.pdfTrascinato = nil; documentoScelto = d }
         }
@@ -382,60 +385,69 @@ struct EditorView: View {
         }
     }
 
-    /// File trascinato da un'altra app: PDF e documenti si aggiungono al file aperto
-    private func accogliTrascinato(_ url: URL?, modello: NotesModel) {
-        guard let url else { return }
-        modello.fileTrascinato = nil
-        importaFile(url, modello: modello, misto: true, documentoFile: false, aggiungiAlFile: true)
+    /// File trascinati da un'altra app: PDF e documenti si aggiungono al file aperto
+    private func accogliTrascinati(_ urls: [URL], modello: NotesModel) {
+        guard !urls.isEmpty else { return }
+        modello.fileTrascinati = []
+        importaFile(urls, modello: modello, misto: true, documentoFile: false, aggiungiAlFile: true)
     }
 
-    /// File scelto (selettore o trascinamento): immagine sulla pagina, oppure PDF/documento come pagine
-    private func importaFile(_ url: URL, modello: NotesModel, misto: Bool, documentoFile: Bool, aggiungiAlFile: Bool) {
-        let eImmagine = UTType(filenameExtension: url.pathExtension.lowercased())?.conforms(to: .image) ?? false
-            if documentoFile || (misto && !eImmagine) {
-                let nome = url.lastPathComponent
-                let aggiunge = aggiungiAlFile
-                // Pagine del file scelto: come immagini sulla pagina o in fondo al documento
-                func usa(_ doc: PDFDocument) {
-                    if aggiunge {
-                        if doc.pageCount == 1 {
-                            modello.aggiungiPagine(da: doc, indici: [0])
-                        } else {
-                            documentoScelto = DocumentoScelto(documento: doc, nome: nome, aggiungeAlDocumento: true)
-                        }
-                    } else if doc.pageCount == 1, let d = doc.page(at: 0).flatMap({ ConvertitoreDocumento.immagine($0) }) {
-                        modello.inserisciDocumento([d])
-                    } else {
-                        documentoScelto = DocumentoScelto(documento: doc, nome: nome)
-                    }
-                }
-                if TipoWord.eWord(url) {
-                    // Word: prima diventa PDF (ci vuole qualche secondo)
-                    guard let copia = ConvertitoreWord.copiaTemporanea(url) else {
-                        modello.message = "Non riesco a leggere il file scelto."
-                        return
-                    }
-                    modello.message = "Converto il file Word in PDF…"
-                    ConvertitoreWord.converti(copia) { dati in
-                        guard let dati, let doc = PDFDocument(data: dati), doc.pageCount > 0 else {
-                            modello.message = "Non sono riuscito a convertire il file Word."
-                            return
-                        }
-                        modello.message = ""
-                        usa(doc)
-                    }
-                    return
-                }
-                guard let doc = ConvertitoreDocumento.pdf(da: url), doc.pageCount > 0 else {
-                    modello.message = "Non riesco a leggere il file scelto."
-                    return
-                }
-                usa(doc)
-                return
+    /// File scelti (selettore o trascinamento): immagini sulla pagina, PDF e documenti come pagine. Si prendono TUTTI, nell'ordine dato.
+    private func importaFile(_ urls: [URL], modello: NotesModel, misto: Bool, documentoFile: Bool, aggiungiAlFile: Bool) {
+        var immagini: [Data] = []
+        var documenti = [PDFDocument?](repeating: nil, count: urls.count)
+        var illeggibili: [String] = []
+        let gruppo = DispatchGroup()
+        var conversioni = false
+
+        func concludi() {
+            if conversioni { modello.message = "" }
+            let docs = documenti.compactMap { $0 }
+            if !immagini.isEmpty {
+                let destinazione = modello.destinazioneImmagine
+                modello.inserisciImmagini(immagini)
+                if !docs.isEmpty { modello.destinazioneImmagine = destinazione }
             }
-            let accesso = url.startAccessingSecurityScopedResource()
-            defer { if accesso { url.stopAccessingSecurityScopedResource() } }
-            if let dati = try? Data(contentsOf: url) { modello.inserisciImmagine(dati: dati) }
+            if !docs.isEmpty {
+                let nome = urls.count == 1 ? urls[0].lastPathComponent : "\(docs.count) file"
+                let unaPagina = docs.count == 1 && docs[0].pageCount == 1
+                if aggiungiAlFile {
+                    if unaPagina { modello.aggiungiPagine(da: docs[0], indici: [0]) }
+                    else { documentoScelto = DocumentoScelto(documenti: docs, nome: nome, aggiungeAlDocumento: true) }
+                } else if unaPagina, let d = docs[0].page(at: 0).flatMap({ ConvertitoreDocumento.immagine($0) }) {
+                    modello.inserisciDocumento([d])
+                } else {
+                    documentoScelto = DocumentoScelto(documenti: docs, nome: nome)
+                }
+            }
+            if !illeggibili.isEmpty { modello.message = "Non riesco a leggere: " + illeggibili.joined(separator: ", ") }
+        }
+
+        for (i, url) in urls.enumerated() {
+            let nome = url.lastPathComponent
+            let eImmagine = UTType(filenameExtension: url.pathExtension.lowercased())?.conforms(to: .image) ?? false
+            if !(documentoFile || (misto && !eImmagine)) {
+                let accesso = url.startAccessingSecurityScopedResource()
+                defer { if accesso { url.stopAccessingSecurityScopedResource() } }
+                if let dati = try? Data(contentsOf: url) { immagini.append(dati) } else { illeggibili.append(nome) }
+            } else if TipoWord.eWord(url) {
+                // Word: prima diventa PDF (ci vuole qualche secondo)
+                guard let copia = ConvertitoreWord.copiaTemporanea(url) else { illeggibili.append(nome); continue }
+                conversioni = true
+                modello.message = "Converto il file Word in PDF…"
+                gruppo.enter()
+                ConvertitoreWord.converti(copia) { dati in
+                    if let dati, let doc = PDFDocument(data: dati), doc.pageCount > 0 { documenti[i] = doc }
+                    else { illeggibili.append(nome) }
+                    gruppo.leave()
+                }
+            } else if let doc = ConvertitoreDocumento.pdf(da: url), doc.pageCount > 0 {
+                documenti[i] = doc
+            } else {
+                illeggibili.append(nome)
+            }
+        }
+        if conversioni { gruppo.notify(queue: .main) { concludi() } } else { concludi() }
     }
 
     // MARK: Barra in alto (una sola riga: indietro, miniature, schede dei PDF aperti, icone)

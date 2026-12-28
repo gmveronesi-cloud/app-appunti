@@ -96,11 +96,7 @@ final class MenuTenuto: NSObject, UIGestureRecognizerDelegate, UIEditMenuInterac
         let pb = UIPasteboard.general
         // Più elementi copiati insieme (es. due foto): ognuno si incolla, a cascata, come nel trascinamento
         if pb.numberOfItems > 1 {
-            var passo: CGFloat = 0
-            for pr in pb.itemProviders {
-                gestisci(pr, pv: CGPoint(x: pv.x + passo, y: pv.y + passo), model: model)
-                passo += 24
-            }
+            gestisci(pb.itemProviders, pv: pv, model: model)
             return
         }
         if let dati = pb.data(forPasteboardType: UTType.pdf.identifier), let doc = PDFDocument(data: dati), doc.pageCount > 0 {
@@ -138,13 +134,31 @@ final class MenuTenuto: NSObject, UIGestureRecognizerDelegate, UIEditMenuInterac
 
     func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {
         guard let model, let v = model.pdfView else { return }
-        let pv = session.location(in: v)
+        gestisci(session.items.map { $0.itemProvider }, pv: session.location(in: v), model: model)
+    }
+
+    /// Gli elementi arrivano uno alla volta e in ordine sparso: si aspettano tutti, poi si inseriscono insieme
+    private final class Lotto {
+        let gruppo = DispatchGroup()
+        var file: [Int: URL] = [:]
+        var immagini: [Int: Data] = [:]
+    }
+
+    private func gestisci(_ elementi: [NSItemProvider], pv: CGPoint, model: NotesModel) {
+        let lotto = Lotto()
         var passo: CGFloat = 0
-        for item in session.items {
-            let proveniente = item.itemProvider
-            let spostamento = passo
-            passo += 24
-            gestisci(proveniente, pv: CGPoint(x: pv.x + spostamento, y: pv.y + spostamento), model: model)
+        for (i, pr) in elementi.enumerated() {
+            gestisci(pr, indice: i, lotto: lotto, pv: CGPoint(x: pv.x + passo, y: pv.y + passo), model: model)
+            passo += 48
+        }
+        lotto.gruppo.notify(queue: .main) { [weak self] in
+            let immagini = lotto.immagini.sorted { $0.key < $1.key }.map { $0.value }
+            if !immagini.isEmpty, let (p, pp) = self?.paginaPunto(pv, model) {
+                model.destinazioneImmagine = (p, pp)
+                if model.inserisciImmagini(immagini), immagini.count == 1 { model.avviso("Immagine aggiunta.") }
+            }
+            let file = lotto.file.sorted { $0.key < $1.key }.map { $0.value }
+            if !file.isEmpty { model.fileTrascinati = file }
         }
     }
 
@@ -158,11 +172,13 @@ final class MenuTenuto: NSObject, UIGestureRecognizerDelegate, UIEditMenuInterac
         return nil
     }
 
-    private func gestisci(_ pr: NSItemProvider, pv: CGPoint, model: NotesModel) {
+    private func gestisci(_ pr: NSItemProvider, indice: Int, lotto: Lotto, pv: CGPoint, model: NotesModel) {
         // 1. PDF e documenti: si aggiungono al file
         if let id = tipoDocumento(pr) {
+            lotto.gruppo.enter()
             pr.loadFileRepresentation(forTypeIdentifier: id) { url, _ in
-                guard let url else { DispatchQueue.main.async { model.avviso("Non riesco a leggere il file trascinato.") }; return }
+                let fallito = { DispatchQueue.main.async { model.avviso("Non riesco a leggere il file trascinato."); lotto.gruppo.leave() } }
+                guard let url else { fallito(); return }
                 let ext = url.pathExtension.isEmpty ? (UTType(id)?.preferredFilenameExtension ?? "") : url.pathExtension
                 let base = (pr.suggestedName.map { ($0 as NSString).deletingPathExtension } ?? url.deletingPathExtension().lastPathComponent)
                 let cartella = FileManager.default.temporaryDirectory.appendingPathComponent("trascinato-" + UUID().uuidString, isDirectory: true)
@@ -171,20 +187,20 @@ final class MenuTenuto: NSObject, UIGestureRecognizerDelegate, UIEditMenuInterac
                     try FileManager.default.createDirectory(at: cartella, withIntermediateDirectories: true)
                     try FileManager.default.copyItem(at: url, to: copia)
                 } catch {
-                    DispatchQueue.main.async { model.avviso("Non riesco a leggere il file trascinato.") }
+                    fallito()
                     return
                 }
-                DispatchQueue.main.async { model.fileTrascinato = copia }
+                DispatchQueue.main.async { lotto.file[indice] = copia; lotto.gruppo.leave() }
             }
             return
         }
         // 2. Foto e immagini: vanno dove si lascia il dito
         if pr.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
+            lotto.gruppo.enter()
             pr.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { dati, _ in
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, let dati, let (p, pp) = self.paginaPunto(pv, model) else { model.avviso("Immagine non leggibile."); return }
-                    if model.controlloImmagini?.inserisci(dati, pagina: p, punto: pp) == true { model.avviso("Immagine aggiunta.") }
-                    else { model.avviso("Immagine non leggibile.") }
+                DispatchQueue.main.async {
+                    if let dati { lotto.immagini[indice] = dati } else { model.avviso("Immagine non leggibile.") }
+                    lotto.gruppo.leave()
                 }
             }
             return

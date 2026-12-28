@@ -60,6 +60,11 @@ Nessun problema aperto sul codice. Le ricerche (PDF e selettore documento) usano
 **Prossimi passi:** (a) aspettare nuove richieste o segnalazioni di Cristina (in caso di problema: rapporto «Diagnosi»); (b) punto 2 di «Prossimi passi» (più giri app↔Anteprima su «Segnalini», tratti a matita/pastello/acquerello, documento lungo); (c) in sospeso: mostrare il commit installato in Impostazioni e nel rapporto (offerto, non approvato).
 **Metodo di lavoro valido anche per la prossima chat:** regola di chiusura «genero ipa?» (solo con «ok»/«vai» si genera: workflow `pacchetto.yml` con `workflow_dispatch` via API con header `Content-Type: application/json`, poi ramo `ipa`); esito compilazione sul ramo `esiti` (`git fetch origin +esiti:refs/remotes/origin/esiti`, `git show origin/esiti:riassunto.txt`, prima riga = commit); quando un problema non si capisce dal codice, chiedere il rapporto «Diagnosi» invece di tirare a indovinare.
 
+## 28/12/2026 — inserimento di più elementi insieme (DA VERIFICARE su iPad)
+Causa: trascina/incolla usavano un solo «posto» (`fileTrascinato`): di più file ne restava uno; i selettori file nell'Editor permettevano un solo file; più immagini sul foglio si sovrapponevano.
+Ora: selezione multipla in «Da Files»/«Aggiungi da file»; trascina e incolla raccolgono tutto (`Lotto` in MenuTenuto); SceltaPagine mostra le pagine di tutti i file (un solo annulla); più immagini a griglia;
+condivisione: file omonimi diversi conservati, arrivi tardivi ripresentati. Restano a scelta singola di proposito: «Files annotati», sfondo modello pagina. «Apri ora» dopo la condivisione apre solo il primo.
+
 ## SESSIONE DEL 26/12/2026 — BINARIO B AVVIATO (app «Tester»)
 Specifica approvata da Cristina e sue risposte: `docs/motore-tester.md`. Codice in `Tester.swiftpm` (bundle `it.cristina.tester`), motore proprio Metal + PDF con la stessa geometria.
 Prima versione: compila, prove di geometria OK, schermata nel simulatore vista (evidenziatore a scalpello quasi uguale ad Apple). NON ancora provata sull'iPad.

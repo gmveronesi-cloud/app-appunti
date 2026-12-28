@@ -485,7 +485,7 @@ final class NotesModel: NSObject, ObservableObject, PDFPageOverlayViewProvider, 
     var lazo: LazoSelezione?
     var menuTenuto: MenuTenuto?
     /// File (PDF, documento) trascinato da un'altra app: lo raccoglie la vista e lo aggiunge al file
-    @Published var fileTrascinato: URL?
+    @Published var fileTrascinati: [URL] = []
     @Published var pdfTrascinato: DocumentoScelto?
     var forme: FormePencil?
     var cattura: CatturaSchermo?
@@ -584,17 +584,10 @@ final class NotesModel: NSObject, ObservableObject, PDFPageOverlayViewProvider, 
         origine = o
     }
 
-    /// Pagine di un documento o di una scansione: una immagine per pagina, leggermente scalate in cascata
+    /// Pagine di un documento o di una scansione: una immagine per pagina, affiancate
     @discardableResult
     func inserisciDocumento(_ pagine: [Data]) -> Bool {
-        guard let (p, pt) = destinazioneImmagine, let c = controlloImmagini else { return false }
-        var ok = false
-        for (i, d) in pagine.enumerated() {
-            let punto = CGPoint(x: pt.x + CGFloat(i) * 18, y: pt.y - CGFloat(i) * 18)
-            if c.inserisci(d, pagina: p, punto: punto, documento: true) { ok = true }
-        }
-        if ok { destinazioneImmagine = nil } else { message = "Nessuna pagina leggibile." }
-        return ok
+        inserisciImmagini(pagine, documento: true)
     }
 
     func richiediImmagine(pagina: PDFPage, punto: CGPoint) {
@@ -610,16 +603,32 @@ final class NotesModel: NSObject, ObservableObject, PDFPageOverlayViewProvider, 
         if ok { destinazioneImmagine = nil } else { message = "Il file scelto non è un'immagine leggibile." }
         return ok
     }
-    /// Più foto scelte insieme: la prima nel punto indicato, le altre a cascata sotto e a destra
-    func inserisciImmagini(_ lista: [Data]) {
-        guard let (p, pt) = destinazioneImmagine else { return }
+    /// Più immagini insieme: disposte a griglia sul foglio, così nessuna copre le altre (una sola va nel punto indicato)
+    @discardableResult
+    func inserisciImmagini(_ lista: [Data], documento: Bool = false) -> Bool {
+        guard !lista.isEmpty, let (p, pt) = destinazioneImmagine, let c = controlloImmagini else { return false }
+        let box = p.bounds(for: .cropBox)
+        let colonne = Int(Double(lista.count).squareRoot().rounded(.up))
+        let righe = (lista.count + colonne - 1) / colonne
+        let cella = CGSize(width: box.width / CGFloat(colonne), height: box.height / CGFloat(righe))
         var inserite = 0
         for (i, dati) in lista.enumerated() {
-            destinazioneImmagine = (p, CGPoint(x: pt.x + CGFloat(i) * 28, y: pt.y - CGFloat(i) * 28))
-            if inserisciImmagine(dati: dati) { inserite += 1 }
+            var punto = pt
+            var larghezza: CGFloat?
+            if lista.count > 1 {
+                punto = CGPoint(x: box.minX + (CGFloat(i % colonne) + 0.5) * cella.width,
+                                y: box.maxY - (CGFloat(i / colonne) + 0.5) * cella.height)
+                if let img = UIImage(data: dati), img.size.width > 0, img.size.height > 0 {
+                    let solita = documento ? box.width * 0.8 : min(260, box.width * 0.5)
+                    larghezza = min(solita, cella.width * 0.94, cella.height * 0.94 * img.size.width / img.size.height)
+                }
+            }
+            if c.inserisci(dati, pagina: p, punto: punto, documento: documento, larghezza: larghezza) { inserite += 1 }
         }
-        destinazioneImmagine = nil
-        if inserite > 1 { avviso("Aggiunte \(inserite) foto.") }
+        if inserite > 0 { destinazioneImmagine = nil }
+        if inserite < lista.count { message = inserite == 0 ? "Nessuna immagine leggibile." : "Aggiunte \(inserite) immagini su \(lista.count): le altre non si leggono." }
+        else if inserite > 1 { avviso("Aggiunte \(inserite) immagini.") }
+        return inserite > 0
     }
 
     /// Cattura messa nel foglio: immagine alla stessa dimensione che aveva sullo schermo

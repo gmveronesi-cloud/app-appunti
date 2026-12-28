@@ -9,10 +9,26 @@ enum OrigineImmagine { case foto, file, documento, scansione, aggiungiPDF, aggiu
 /// PDF (o testo, RTF, HTML) aperto per scegliere le pagine da mettere sulla pagina attuale
 struct DocumentoScelto: Identifiable {
     let id = UUID()
-    let documento: PDFDocument
+    /// Uno o più file scelti insieme
+    let documenti: [PDFDocument]
     let nome: String
     /// true = le pagine vengono aggiunte in fondo al documento aperto (invece di diventare immagini)
     var aggiungeAlDocumento = false
+
+    init(documenti: [PDFDocument], nome: String, aggiungeAlDocumento: Bool = false) {
+        self.documenti = documenti
+        self.nome = nome
+        self.aggiungeAlDocumento = aggiungeAlDocumento
+    }
+
+    init(documento: PDFDocument, nome: String, aggiungeAlDocumento: Bool = false) {
+        self.init(documenti: [documento], nome: nome, aggiungeAlDocumento: aggiungeAlDocumento)
+    }
+
+    /// Tutte le pagine di tutti i file, in ordine: (file, pagina nel file)
+    var pagine: [(file: Int, pagina: Int)] {
+        documenti.enumerated().flatMap { f, d in (0..<d.pageCount).map { (file: f, pagina: $0) } }
+    }
 }
 
 enum ConvertitoreDocumento {
@@ -121,39 +137,41 @@ struct ScannerDocumento: UIViewControllerRepresentable {
 /// Miniature delle pagine del documento: si toccano quelle da aggiungere
 struct SceltaPagine: View {
     let scelto: DocumentoScelto
-    let aggiungi: ([Int]) -> Void
+    let aggiungi: ([(documento: PDFDocument, indici: [Int])]) -> Void
     let annulla: () -> Void
     @State private var selezionate: Set<Int>
 
-    init(scelto: DocumentoScelto, aggiungi: @escaping ([Int]) -> Void, annulla: @escaping () -> Void) {
+    init(scelto: DocumentoScelto, aggiungi: @escaping ([(documento: PDFDocument, indici: [Int])]) -> Void, annulla: @escaping () -> Void) {
         self.scelto = scelto
         self.aggiungi = aggiungi
         self.annulla = annulla
-        // Aggiunta al documento: di base tutte le pagine; come immagini: solo la prima
-        _selezionate = State(initialValue: scelto.aggiungeAlDocumento ? Set(0..<scelto.documento.pageCount) : [0])
+        // Aggiunta al documento: di base tutte le pagine; come immagini: la prima di ogni file
+        let tutte = scelto.pagine
+        _selezionate = State(initialValue: Set(tutte.indices.filter { scelto.aggiungeAlDocumento || tutte[$0].pagina == 0 }))
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        let numero = scelto.pagine.count
+        return VStack(spacing: 0) {
             HStack {
                 Text(scelto.nome).font(AptTema.titoloMedio).foregroundColor(AptTema.testo).lineLimit(1)
                 Spacer()
-                if scelto.documento.pageCount > 1 {
-                    let tutte = selezionate.count == scelto.documento.pageCount
+                if numero > 1 {
+                    let tutte = selezionate.count == numero
                     Button(tutte ? "Deseleziona tutte" : "Seleziona tutte") {
-                        selezionate = tutte ? [] : Set(0..<scelto.documento.pageCount)
+                        selezionate = tutte ? [] : Set(0..<numero)
                     }
                     .buttonStyle(AptStileSecondario())
                 }
                 Button("Annulla", action: annulla).buttonStyle(AptStileSecondario())
-                Button("Aggiungi \(selezionate.count)") { aggiungi(selezionate.sorted()) }
+                Button("Aggiungi \(selezionate.count)") { aggiungi(scelte()) }
                     .buttonStyle(AptStilePrimario())
                     .disabled(selezionate.isEmpty)
             }
             .padding(16)
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 12)], spacing: 12) {
-                    ForEach(0..<scelto.documento.pageCount, id: \.self) { i in
+                    ForEach(0..<scelto.pagine.count, id: \.self) { i in
                         Button {
                             if selezionate.contains(i) { selezionate.remove(i) } else { selezionate.insert(i) }
                         } label: {
@@ -177,8 +195,18 @@ struct SceltaPagine: View {
         .frame(minWidth: 420, minHeight: 480)
     }
 
+    /// Le pagine selezionate, raggruppate per file
+    private func scelte() -> [(documento: PDFDocument, indici: [Int])] {
+        let tutte = scelto.pagine
+        return scelto.documenti.enumerated().compactMap { f, d in
+            let indici = selezionate.sorted().map { tutte[$0] }.filter { $0.file == f }.map { $0.pagina }
+            return indici.isEmpty ? nil : (documento: d, indici: indici)
+        }
+    }
+
     private func miniatura(_ i: Int) -> some View {
-        let img = scelto.documento.page(at: i)?.thumbnail(of: CGSize(width: 220, height: 300), for: .cropBox)
+        let voce = scelto.pagine[i]
+        let img = scelto.documenti[voce.file].page(at: voce.pagina)?.thumbnail(of: CGSize(width: 220, height: 300), for: .cropBox)
         return Group {
             if let img { Image(uiImage: img).resizable().scaledToFit() } else { Color.gray.opacity(0.2) }
         }

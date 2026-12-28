@@ -19,8 +19,13 @@ extension AptStore {
             let acc = u.startAccessingSecurityScopedResource()
             defer { if acc { u.stopAccessingSecurityScopedResource() } }
             // Già ricevuto poco fa (iPadOS a volte consegna lo stesso file due volte)
-            if inAttesa.contains(where: { $0.lastPathComponent == u.lastPathComponent }) { ricevuti += 1; continue }
-            let dest = tmp.appendingPathComponent(u.lastPathComponent)
+            // (stesso nome E stesso peso: due file diversi con lo stesso nome si tengono entrambi)
+            let peso = { (x: URL) in (try? fm.attributesOfItem(atPath: x.path))?[.size] as? Int }
+            if inAttesa.contains(where: { $0.lastPathComponent == u.lastPathComponent && peso($0) == peso(u) }) { ricevuti += 1; continue }
+            // Ogni file in una sua cartella, così i nomi uguali non si scontrano
+            let cartella = tmp.appendingPathComponent(UUID().uuidString)
+            try? fm.createDirectory(at: cartella, withIntermediateDirectories: true)
+            let dest = cartella.appendingPathComponent(u.lastPathComponent)
             var copiato = (try? fm.copyItem(at: u, to: dest)) != nil
             if !copiato, let d = try? Data(contentsOf: u, options: .mappedIfSafe) {      // ripiego: lettura diretta
                 copiato = (try? d.write(to: dest)) != nil
@@ -153,6 +158,8 @@ struct SceltaArrivoView: View {
             }
         }
         .background(AptTema.carta)
+        // File arrivati dopo «Salva qui»: si ripresenta la finestra per loro
+        .onDisappear { store.mostraArrivo() }
         .onAppear {
             guard !iniziato else { return }
             iniziato = true

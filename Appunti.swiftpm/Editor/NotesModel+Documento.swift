@@ -289,6 +289,11 @@ extension NotesModel {
     /// Mette nel documento le pagine scelte di un altro PDF (copie: l'originale non si tocca): dopo la pagina `inserisciDopo`, altrimenti in fondo.
     /// Tratti, immagini e testi che l'app aveva salvato in quelle pagine tornano modificabili.
     func aggiungiPagine(da altro: PDFDocument, indici: [Int]) {
+        aggiungiPagine([(altro, indici)])
+    }
+
+    /// Come sopra, ma da più file insieme: le pagine entrano una di seguito all'altra, nell'ordine dei file (un solo «Annulla»)
+    func aggiungiPagine(_ scelte: [(documento: PDFDocument, indici: [Int])]) {
         guard let document else { message = "Nessun PDF aperto."; return }
         let primaNuova = inserisciDopo.map { min(max($0 + 1, 0), document.pageCount) } ?? document.pageCount
         inserisciDopo = nil
@@ -296,9 +301,10 @@ extension NotesModel {
         // Le annotazioni dell'app (tratti, immagini, testi…) si leggono dal file di origine PRIMA di copiare le pagine:
         // `PDFPage.copy()` non porta con sé i dati nascosti, quindi le pagine copiate arrivavano senza scritte.
         // Si lavora su una copia di lavoro del file (letta da disco), così l'originale e la sua anteprima non cambiano.
-        let lavoro = altro.documentURL.flatMap { PDFDocument(url: $0) } ?? altro
         let paginaUnoPrima = paginaUno
-        for i in indici.sorted() {
+        let lavori = scelte.map { (documento: $0.documento.documentURL.flatMap { PDFDocument(url: $0) } ?? $0.documento, indici: $0.indici) }
+        for (lavoro, indici) in lavori {
+          for i in indici.sorted() {
             guard let sorgente = lavoro.page(at: i) else { continue }
             caricaTratti(da: lavoro, dalla: i, fino: i + 1)
             let haDati = trattiSalvati[sorgente] != nil || !(immagini[sorgente] ?? []).isEmpty
@@ -309,6 +315,7 @@ extension NotesModel {
             document.insert(copia, at: primaNuova + nuove.count)
             nuove.append(copia)
             trasferisciDati(da: sorgente, a: copia)
+          }
         }
         paginaUno = paginaUnoPrima
         guard !nuove.isEmpty else { message = "Nessuna pagina leggibile."; return }
