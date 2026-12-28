@@ -32,7 +32,9 @@ extension NotesModel {
     /// Segna nel diario (solo numeri) che una cronologia è stata azzerata e perché: serve a capire cosa fa «perdere» l'annulla
     func notaUndoPerso(_ motivo: String, pagina: PDFPage?) {
         guard let pagina, let u = undoPagine[pagina], u.canUndo || u.canRedo else { return }
-        let n = document?.index(for: pagina) ?? -1
+        // Una pagina appena tolta dal documento non ha più un numero (NSNotFound): sommargli 1 chiudeva l'app
+        var n = document?.index(for: pagina) ?? -1
+        if n == NSNotFound { n = -1 }
         Diagnostica.nota("annulla-azzerato", "\(motivo): pagina \(n + 1), memoria livello \(GuardiaMemoria.livello)")
     }
 
