@@ -6,7 +6,8 @@ Tenere questo file sotto 10 KB. Il passato sta in `docs/storico.md` (non rilegge
 Ultimo IPA consegnato: a246a00 (28/12, compila 0 errori): include tocco singolo immediato, pagina bianca, condivisione di più file. DA VERIFICARE su iPad.
 
 **Da verificare su iPad:**
-- Condivisione di più file da Files/Drive → icona app (in diagnosi voci «arrivo»).
+- Crash (cambio modello o eliminazione di una pagina scritta): corretto in bbeac2f (`notaUndoPerso`, NSNotFound + 1), non ancora in un IPA.
+- Più file dalla condivisione: il registro conferma che iPadOS ne passa UNO per volta («arrivo | da iPadOS: 1 file»). Servirebbe una Share Extension (da valutare con SideStore). Proposto intanto un comando rapido che salva nella cartella della libreria.
 - Pagina bianca nuova dopo una foto: proporzioni del formato, larghezza comune. Le pagine già salvate col bordo bianco vanno eliminate e riaggiunte.
 - Larghezza comune di pagine aggiunte/incollate/immagini (`allaLarghezza`; escluse ruotate con scritte, allargate, «giganti»); miniature a celle uguali.
 - Tocco singolo col dito (spento di default): controllare il palmo; alternativa concordata: tre dita.
