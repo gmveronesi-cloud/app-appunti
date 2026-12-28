@@ -74,7 +74,12 @@ extension NotesModel {
         let riferimento = document.page(at: i)
         let box: CGRect
         if let formato {
-            box = CGRect(origin: .zero, size: formato.misura)
+            var misura = formato.misura
+            // Larga come le altre pagine (proporzioni del formato scelto); il «gigante» resta com'è
+            if formato != .gigante, let w = NotesModel.larghezzaComune(document), w <= 1500 {
+                misura = CGSize(width: w, height: w * misura.height / misura.width)
+            }
+            box = CGRect(origin: .zero, size: misura)
         } else {
             box = riferimento?.bounds(for: .cropBox) ?? CGRect(x: 0, y: 0, width: 595, height: 842)
         }

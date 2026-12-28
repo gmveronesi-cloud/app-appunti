@@ -5,10 +5,10 @@ import PencilKit
 
 extension NotesModel {
     /// Una pagina grande come l'immagine (A4 di larghezza, verticale o orizzontale a seconda dell'immagine)
-    private static func paginaDaImmagine(_ dati: Data) -> PDFPage? {
+    private static func paginaDaImmagine(_ dati: Data, larghezza comune: CGFloat?) -> PDFPage? {
         guard let img0 = UIImage(data: dati), img0.size.width > 1, img0.size.height > 1 else { return nil }
         let img = ElaboraImmagine.normalizza(img0)
-        let larghezza: CGFloat = img.size.width > img.size.height ? 841.8 : 595.2
+        let larghezza: CGFloat = comune ?? (img.size.width > img.size.height ? 841.8 : 595.2)
         let altezza = max((larghezza * img.size.height / img.size.width).rounded(), 100)
         let box = CGRect(x: 0, y: 0, width: larghezza, height: altezza)
         let r = UIGraphicsPDFRenderer(bounds: box)
@@ -28,7 +28,7 @@ extension NotesModel {
         guard let document, document.pageCount > 0 else { message = "Nessun PDF aperto."; return }
         let dopo = min(max(inserisciDopo ?? (document.pageCount - 1), 0), document.pageCount - 1)
         inserisciDopo = nil
-        let nuove = immagini.compactMap { Self.paginaDaImmagine($0) }
+        let nuove = immagini.compactMap { Self.paginaDaImmagine($0, larghezza: Self.larghezzaComune(document)) }
         guard !nuove.isEmpty else { message = "Non riesco a leggere le immagini scelte."; return }
         lazo?.deseleziona()
         controlloImmagini?.annullaSelezione()

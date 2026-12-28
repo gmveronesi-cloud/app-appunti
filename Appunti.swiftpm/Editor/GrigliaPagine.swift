@@ -148,6 +148,10 @@ struct GrigliaPagine: View {
         let box = p.bounds(for: .cropBox)
         let rapporto: CGFloat = (box.width > 1 && box.height > 1) ? box.width / box.height : 0.75
         return VStack(spacing: 6) {
+            // Ogni cella ha lo stesso spazio (proporzione di un foglio in piedi): la pagina ci sta dentro, centrata
+            Color.clear
+                .aspectRatio(0.75, contentMode: .fit)
+                .overlay {
             Rectangle().fill(AptTema.scrivania)
                 .aspectRatio(rapporto, contentMode: .fit)
                 .overlay {
@@ -170,6 +174,7 @@ struct GrigliaPagine: View {
                         .padding(6)
                 }
             }
+                }
             Text(NotesModel.etichetta(i, inizio: inizio))
                 .font(AptTema.dettaglio)
                 .foregroundStyle(scelta ? AptTema.accentoTesto : AptTema.testo2)

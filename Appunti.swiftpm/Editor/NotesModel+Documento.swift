@@ -59,7 +59,6 @@ extension NotesModel {
         lettureFallite = 0
         trattiSenzaDati = 0
         estensioniVecchie = [:]
-        let uniformate = uniformaPagine(in: doc)       // tutte le pagine della stessa larghezza (nel file cambia solo al primo salvataggio)
         caricaTratti(da: doc)
         copiaSegnalini = apertura?.copia != nil ? cartellaCopia : nil
         oggettiSegnalini = [:]
@@ -73,6 +72,9 @@ extension NotesModel {
         var riparate = riparaEstensioniVecchie(in: doc)
         riparate += riconciliaEstensioni(in: doc)
         estensione = leggiEstensione(doc)
+        // Tutte le pagine della stessa larghezza, dopo aver letto ciò che c'è sopra (nel file cambia solo al primo salvataggio).
+        // Non si fa se i blocchi a segnalini sono rimasti nelle pagine: ridisegnandole non si potrebbero più modificare.
+        let uniformate = segnaliniNonModificabili ? 0 : uniformaPagine(in: doc)
         let recuperate = ripristinaRecupero(in: doc, url: url)      // modifiche non ancora scritte nel PDF (app chiusa di colpo)
         document = doc
         generazioneVista += 1
@@ -308,14 +310,12 @@ extension NotesModel {
           for i in indici.sorted() {
             guard let sorgente = lavoro.page(at: i) else { continue }
             caricaTratti(da: lavoro, dalla: i, fino: i + 1)
-            let haDati = trattiSalvati[sorgente] != nil || !(immagini[sorgente] ?? []).isEmpty
-                || !(testi[sorgente] ?? []).isEmpty || modelli[sorgente] != nil
             guard var copia = sorgente.copy() as? PDFPage else { continue }
-            // Una pagina con scritte non si ridisegna: i tratti sono in coordinate della pagina com'è
-            if !haDati, estensione.lati == .nessuno, let std = Self.paginaStandard(da: copia, larghezza: larghezzaPagina) { copia = std }
+            trasferisciDati(da: sorgente, a: copia)
+            // Stessa larghezza delle altre pagine; scritte, foto e testi seguono in proporzione
+            if estensione.lati == .nessuno, let larghezza = Self.larghezzaComune(document), let std = allaLarghezza(copia, larghezza) { copia = std }
             document.insert(copia, at: primaNuova + nuove.count)
             nuove.append(copia)
-            trasferisciDati(da: sorgente, a: copia)
           }
         }
         paginaUno = paginaUnoPrima

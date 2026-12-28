@@ -60,6 +60,11 @@ Nessun problema aperto sul codice. Le ricerche (PDF e selettore documento) usano
 **Prossimi passi:** (a) aspettare nuove richieste o segnalazioni di Cristina (in caso di problema: rapporto «Diagnosi»); (b) punto 2 di «Prossimi passi» (più giri app↔Anteprima su «Segnalini», tratti a matita/pastello/acquerello, documento lungo); (c) in sospeso: mostrare il commit installato in Impostazioni e nel rapporto (offerto, non approvato).
 **Metodo di lavoro valido anche per la prossima chat:** regola di chiusura «genero ipa?» (solo con «ok»/«vai» si genera: workflow `pacchetto.yml` con `workflow_dispatch` via API con header `Content-Type: application/json`, poi ramo `ipa`); esito compilazione sul ramo `esiti` (`git fetch origin +esiti:refs/remotes/origin/esiti`, `git show origin/esiti:riassunto.txt`, prima riga = commit); quando un problema non si capisce dal codice, chiedere il rapporto «Diagnosi» invece di tirare a indovinare.
 
+## 28/12/2026 (sera) — larghezze e miniature (DA VERIFICARE su iPad)
+- Causa del bianco attorno alle pagine aggiunte: `getDrawingTransform` non ingrandisce mai. Corretto in `paginaStandard`. Le pagine già salvate col bordo vanno eliminate e riaggiunte.
+- `allaLarghezza`: porta una pagina alla larghezza comune insieme a tratti, foto, testi e collegamenti (apertura, «Aggiungi», incolla, pagina nuova, immagini). Escluse: ruotate con scritte, allargate, «giganti».
+- Griglia pagine: celle tutte uguali (0,75), pagina centrata.
+
 ## 28/12/2026 (pomeriggio) — DA VERIFICARE su iPad
 - «Files annotati» e sfondi «Modelli creati da me»: scelta multipla. «Apri tutti» dopo condivisione: una scheda per file, davanti il primo.
 - Tratti non disegnati finché non si scriveva+annullava: `forzaDisegno` dopo il caricamento (ipotesi: PencilKit non ridisegna; non riproducibile qui).

@@ -193,6 +193,20 @@ extension NotesModel {
         return DatiPagina(pagina: nuova, tratti: c.tratti, immagini: immagini, testi: testi)
     }
 
+    /// Una pagina incollata da un altro documento prende la larghezza di questo (con tutto ciò che ha sopra)
+    private func portaInLarghezza(_ d: DatiPagina) -> DatiPagina {
+        guard estensione.lati == .nessuno, let document, let larghezza = Self.larghezzaComune(document) else { return d }
+        trattiSalvati[d.pagina] = d.tratti
+        immagini[d.pagina] = d.immagini
+        testi[d.pagina] = d.testi
+        let p = allaLarghezza(d.pagina, larghezza) ?? d.pagina
+        let esito = DatiPagina(pagina: p, tratti: trattiSalvati[p], immagini: immagini[p] ?? [], testi: testi[p] ?? [])
+        trattiSalvati[p] = nil
+        immagini[p] = nil
+        testi[p] = nil
+        return esito
+    }
+
     func copia(_ i: Int) {
         guard let c = copiaDi(i) else { message = "Non riesco a copiare la pagina."; return }
         AppuntiPagine.condivisi.pagine = [c]
@@ -229,7 +243,7 @@ extension NotesModel {
     }
 
     func incolla(dopo i: Int) {
-        let nuove = AppuntiPagine.condivisi.pagine.compactMap { nuovaDa($0) }
+        let nuove = AppuntiPagine.condivisi.pagine.compactMap { nuovaDa($0) }.map { portaInLarghezza($0) }
         guard !nuove.isEmpty else { return }
         rimettiPagine(nuove, da: i + 1)
         avviso(nuove.count == 1 ? "Pagina incollata." : "\(nuove.count) pagine incollate.")
