@@ -5,12 +5,14 @@ enum PuliziaTemporanei {
     /// All'avvio dell'app nessun salvataggio è in corso: tutto ciò che resta nella cartella temporanea è avanzo di
     /// un salvataggio interrotto (copie di PDF anche da centinaia di MB), di una condivisione o di un file ricevuto.
     static func alAvvio() {
+        let avvio = Date()
         DispatchQueue.global(qos: .utility).async {
             let fm = FileManager.default
             let tmp = fm.temporaryDirectory
             guard let voci = try? fm.contentsOfDirectory(at: tmp, includingPropertiesForKeys: nil) else { return }
             var liberati: Int64 = 0
             for u in voci where ["salva-", "AptExport-", "Arrivo-", "Word-"].contains(where: { u.lastPathComponent.hasPrefix($0) }) {
+                if let m = (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate, m >= avvio { continue }
                 liberati += dimensione(u)
                 try? fm.removeItem(at: u)
             }

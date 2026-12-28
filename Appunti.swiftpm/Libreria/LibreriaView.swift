@@ -21,10 +21,16 @@ struct LibreriaAppuntiView: View {
         .environmentObject(store)
         .tint(AptTema.accento)
         .overlay { OrologioRiquadro() }
-        .onOpenURL { url in store.riceviEsterno([url]) }
+        .onOpenURL { url in
+            store.riceviEsterno([url])
+            store.raccogliArrivi()          // con più file insieme qui ne arriva uno solo: si prendono gli altri
+        }
+        .onReceive(NotificationCenter.default.publisher(for: FileArrivati.avviso)) { _ in store.raccogliArrivi() }
+        .onAppear { store.raccogliArrivi() }
         // Se un file è in attesa e l'app torna attiva (es. dopo il foglio di condivisione), riprova a mostrare la finestra
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             if !store.inAttesa.isEmpty { store.mostraArrivo() }
+            store.raccogliArrivi()
         }
         .overlay(alignment: .bottom) { AvvisoChiusura().padding(.bottom, 16) }
         .overlay(alignment: .top) {

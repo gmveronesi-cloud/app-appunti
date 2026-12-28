@@ -14,8 +14,11 @@ extension AptStore {
         try? fm.createDirectory(at: tmp, withIntermediateDirectories: true)
         var ricevuti = 0
         var errore: String?
+        var giaPresi = 0
         for u in urls {
             guard u.isFileURL else { errore = "Ho ricevuto un collegamento, non un file."; continue }
+            // Lo stesso file può arrivare da due strade: se dalla Inbox è già stato preso, non c'è niente da fare
+            if FileArrivati.eInInbox(u), !fm.fileExists(atPath: u.path) { giaPresi += 1; continue }
             let acc = u.startAccessingSecurityScopedResource()
             defer { if acc { u.stopAccessingSecurityScopedResource() } }
             // Già ricevuto poco fa (iPadOS a volte consegna lo stesso file due volte)
@@ -33,11 +36,12 @@ extension AptStore {
             if copiato {
                 inAttesa.append(dest)
                 ricevuti += 1
-                if u.path.contains("/Inbox/") { try? fm.removeItem(at: u) }
+                if FileArrivati.eInInbox(u) { try? fm.removeItem(at: u) }
             } else {
                 errore = "Non riesco a leggere il file ricevuto."
             }
         }
+        if ricevuti == 0 && errore == nil && giaPresi > 0 { return }
         if ricevuti == 0 {
             mostraMessaggio(errore ?? "Nessun file ricevuto.")
             return
@@ -45,7 +49,7 @@ extension AptStore {
         if rootURL == nil {
             mostraMessaggio("Scegli la cartella della libreria: poi potrai salvare il file ricevuto.")
         } else {
-            mostraMessaggio(ricevuti == 1 ? "File ricevuto: scegli dove salvarlo." : "\(ricevuti) file ricevuti: scegli dove salvarli.")
+            mostraMessaggio(inAttesa.count == 1 ? "File ricevuto: scegli dove salvarlo." : "\(inAttesa.count) file ricevuti: scegli dove salvarli.")
             mostraArrivo()
         }
     }

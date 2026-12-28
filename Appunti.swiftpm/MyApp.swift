@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct MyApp: App {
+    @UIApplicationDelegateAdaptor(AptDelegato.self) private var delegato
     @AppStorage(AspettoApp.chiave) private var aspetto = AspettoApp.sistema.rawValue
     @AppStorage(AccentoApp.chiave) private var accentoApp = ""
     init() {

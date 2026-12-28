@@ -26,7 +26,7 @@ final class AptStore: ObservableObject {
     @Published var importerForRoot = true
     var importTarget: String = ""
     /// File arrivati dalla condivisione di iPadOS (altre app) mentre la libreria non era ancora scelta
-    var inAttesa: [URL] = []
+    @Published var inAttesa: [URL] = []
     /// Messaggio breve in alto nella Libreria (sparisce da solo)
     @Published var messaggio: String?
     var conversioniWord = 0                 // file Word in conversione in PDF
