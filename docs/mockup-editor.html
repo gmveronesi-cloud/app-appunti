@@ -185,8 +185,8 @@ canvas.main{position:absolute;inset:0;width:100%;height:100%;touch-action:none;c
         <h3>Libreria</h3>
         <p>Il timer resta visibile anche qui. Tocca un documento per tornare all'editor.</p>
         <div class="libGrid">
-          <button class="libCard" type="button"><i></i><b>Appunti di neurobiologia.pdf</b></button>
-          <button class="libCard" type="button"><i></i><b>Pedagogia quantistica, bozza.pdf</b></button>
+          <button class="libCard" type="button"><i></i><b>Appunti di lezione.pdf</b></button>
+          <button class="libCard" type="button"><i></i><b>Saggio, bozza.pdf</b></button>
           <button class="libCard" type="button"><i></i><b>Programma seminario.pdf</b></button>
           <button class="libCard" type="button"><i></i><b>Schede di lettura.pdf</b></button>
         </div>
@@ -1054,7 +1054,7 @@ window.addEventListener('resize',function(){if(TM.on){if(TM.dock)dockTw(TM.dock)
 /* ---- Documenti aperti, schede e barra in alto ---- */
 var TOTAL=24,did=2;
 var TXT={
- 'Appunti di neurobiologia.pdf':{h:'Il sistema limbico',p:[
+ 'Appunti di lezione.pdf':{h:'Il sistema limbico',p:[
   'Il sistema limbico comprende amigdala e ippocampo, strutture coinvolte nella memoria e nelle emozioni. Le connessioni con la corteccia prefrontale permettono di regolare la risposta allo stress. Questa parte è superata.',
   'Durante i primi anni di vita la plasticità è massima e le esperienze precoci modellano la rete di connessioni. Le ricerche descrivono finestre sensibili diverse per linguaggio, attaccamento e regolazione emotiva.',
   'L’ippocampo consolida i ricordi durante il sonno, mentre l’amigdala attribuisce un valore emotivo agli eventi.']},
@@ -1062,14 +1062,14 @@ var TXT={
   'Il seminario si svolge in due giornate. Nella prima parte si affrontano le basi teoriche, nella seconda le pratiche di gruppo.',
   'Ore 9: accoglienza e presentazione. Ore 10: prima sessione. Ore 13: pausa pranzo. Ore 14:30: seconda sessione.',
   'Sono previsti momenti di scrittura personale e di confronto a coppie.']},
- 'Pedagogia quantistica, bozza.pdf':{h:'Introduzione',p:[
+ 'Saggio, bozza.pdf':{h:'Introduzione',p:[
   'Questa bozza raccoglie i concetti di base e gli esempi che verranno sviluppati nei capitoli successivi.',
   'Ogni capitolo si apre con una domanda guida e si chiude con un breve esercizio di osservazione.']},
  'Schede di lettura.pdf':{h:'Scheda 1',p:[
   'Titolo, autore, anno. Tre idee principali del testo e una citazione da ricordare.',
   'Collegamenti con le altre letture e domande aperte da riprendere.']}
 };
-var RECENT=['Appunti di neurobiologia.pdf','Programma seminario.pdf','Pedagogia quantistica, bozza.pdf','Schede di lettura.pdf','Note del corso di PNEI.pdf','Elenco materiali per il ritiro.pdf'];
+var RECENT=['Appunti di lezione.pdf','Programma seminario.pdf','Saggio, bozza.pdf','Schede di lettura.pdf','Note del corso.pdf','Elenco materiali per il ritiro.pdf'];
 var CH=[['Il sistema limbico',1],['Memoria ed emozioni',4],['Plasticità nei primi anni',9],['Sonno e consolidamento',14],['Bibliografia',22]];
 var docs=[
   {id:'d1',name:RECENT[0],page:1,bm:[3],st:{strokes:[],hist:[],redo:[]}},

@@ -17,7 +17,7 @@ enum AptTema {
     static let testo         = dinamico(0x3A2D26, 0xF3EAE2)
     static let testo2        = dinamico(0x7C6A5F, 0xB8A79A)
     static let linea         = dinamico(0xE7DBCE, 0x42352D)
-    // Colori dell'accento: seguono il colore scelto da Cristina (pulsante in Libreria), se c'è; altrimenti i marroni originali
+    // Colori dell'accento: seguono il colore scelto dall'utente (pulsante in Libreria), se c'è; altrimenti i marroni originali
     private static func accentato(_ chiaro: UInt32, _ scuro: UInt32, _ f: @escaping (ColoreSalvato, Bool) -> UInt32) -> Color {
         Color(UIColor { t in
             let buio = t.userInterfaceStyle == .dark
@@ -39,7 +39,7 @@ enum AptTema {
     static let accentoScuro  = accentato(0x7F4528, 0xF0C9AF) { b, buio in buio ? AccentoApp.miscela(b, bianco, 0.7) : AccentoApp.miscela(b, nero, max(0.4, AccentoApp.scurimentoMinimo(b, 0.35))) }   // testo sopra accentoTenue
     static let pericolo      = dinamico(0x9E3B33, 0xF0908A)   // elimina, errori
 
-    // Colori dei tratti: NON fanno parte del tema. Restano quelli normali, scelti da Cristina
+    // Colori dei tratti: NON fanno parte del tema. Restano quelli normali, scelti dall'utente
     // con i pallini e il selettore colori. Il tema vale solo per l'interfaccia dell'app.
 
     // MARK: Raggi

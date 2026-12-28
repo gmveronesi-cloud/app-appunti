@@ -1,6 +1,6 @@
 # Formato «a segnalini» — progetto tecnico (proposta del 27/11/2026, Binario A punto 1)
 
-Stato: APPROVATO da Cristina il 27/11/2026. Nessun codice scritto.
+Stato: APPROVATO dall'utente il 27/11/2026. Nessun codice scritto.
 Base: prove del 26–27/11 (`prove/segnalino/`, esiti in STATO.md → PUNTO DI RIPRESA).
 
 ## 1. Cosa c'è nella pagina
@@ -39,7 +39,7 @@ Elementi in ordine di livello (= ordine di creazione, come nell'app):
 ## 3. Come si disegna (versione universale, uguale in ogni lettore)
 - Tratti: CONTORNO vettoriale ricavato dal disegno di PencilKit (metodo di `ProvaLinee.swift`, «contorni»: ~60 KB/pagina, 0,2 s).
   Raggruppati come nell'app: fra due «confini» (foto/testi) prima gli evidenziatori, poi gli inchiostri. Gli evidenziatori dello stesso colore
-  nello stesso gruppo diventano UNA forma (unione) con trasparenza `ca` → negli incroci non si scuriscono. Inchiostri con texture: contorno pieno (texture persa, accettato da Cristina).
+  nello stesso gruppo diventano UNA forma (unione) con trasparenza `ca` → negli incroci non si scuriscono. Inchiostri con texture: contorno pieno (texture persa, accettato dall'utente).
 - Foto: `q <cm con posizione/rotazione> <clip del ritaglio e della maschera: re/percorso W n> /AptImN Do Q`. JPEG come `DCTDecode` senza ricompressione;
   PNG con trasparenza: `FlateDecode` + `SMask`. Stessa foto su più pagine = un solo oggetto.
 - Testi: testo VERO visibile in Helvetica (ricercabile in Anteprima/Acrobat). Caratteri fuori da WinAnsi (emoji, alfabeti non latini): quel testo si disegna
@@ -90,4 +90,4 @@ Elementi in ordine di livello (= ordine di creazione, come nell'app):
 
 ## 8b. Punti verificati in origine (traccia)
 Pezzi multipli «APT-D i/k» con molti dati (es. 150 KB); blocco in flusso separato dentro `/Contents` a elenco; testo visibile Helvetica; PNG con `SMask`;
-clip a poligono; unione evidenziatori con `ca`. Poi Acrobat e reimport in GoodNotes se Cristina li usa.
+clip a poligono; unione evidenziatori con `ca`. Poi Acrobat e reimport in GoodNotes se l'utente li usa.

@@ -414,7 +414,7 @@ enum Diagnostica {
         if cambiato { nota("memoria-livello", "\(livello) (0 normale, 3 critica)") }
     }
 
-    /// Il segno che mette Cristina quando nota un problema: serve a ritrovare il punto nel registro
+    /// Il segno che mette l'utente quando nota un problema: serve a ritrovare il punto nel registro
     static func segnalaProblema() {
         let adesso = descrizioneContestoPrincipale()
         nota("PROBLEMA-SEGNALATO-DALL-UTENTE", adesso)

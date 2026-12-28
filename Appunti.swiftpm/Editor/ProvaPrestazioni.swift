@@ -1,6 +1,6 @@
 // Prova automatica di prestazioni, SOLO per il simulatore di GitHub (si attiva con la variabile d'ambiente APT_PROVA).
 // Apre due PDF di prova in vista doppia e scrive in Documents/prova.txt quanto lavora il processore, quanti
-// aggiornamenti di schermata ci sono e quanto resta bloccata l'app. Sull'iPad di Cristina non parte mai.
+// aggiornamenti di schermata ci sono e quanto resta bloccata l'app. Sull'iPad dell'utente non parte mai.
 import SwiftUI
 import PDFKit
 import QuartzCore
