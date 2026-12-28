@@ -132,22 +132,29 @@ struct ImpostazioniEditor: View {
         }
     }
 
+    private func bottoneTocco(_ t: Strumento) -> some View {
+        let scelto: Bool = model.strumentoDelTocco == t.id
+        let fondo: Color = scelto ? AptTema.accentoTenue : Color.clear
+        let bordo: Color = scelto ? AptTema.accento : AptTema.linea
+        let forma = RoundedRectangle(cornerRadius: 10)
+        let icona = IconaSimbolo(nome: t.icona, corpo: 22, inchiostro: inchiostro(t))
+        return Button { model.strumentoDelTocco = t.id } label: {
+            icona
+                .foregroundStyle(AptTema.testo)
+                .frame(width: 44, height: 44)
+                .background(forma.fill(fondo))
+                .overlay(forma.stroke(bordo, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t.tipo.nome)
+    }
+
     /// Gli strumenti della barra in fila: si tocca quello da usare col tocco singolo (il Testo no: lì il tocco scrive)
     private var sceltaStrumentoTocco: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(model.strumenti.filter { $0.tipo != .testo }) { t in
-                    Button { model.strumentoDelTocco = t.id } label: {
-                        IconaSimbolo(nome: t.icona, corpo: 22, inchiostro: inchiostro(t))
-                            .foregroundStyle(AptTema.testo)
-                            .frame(width: 44, height: 44)
-                            .background(RoundedRectangle(cornerRadius: 10)
-                                .fill(model.strumentoDelTocco == t.id ? AptTema.accentoTenue : .clear))
-                            .overlay(RoundedRectangle(cornerRadius: 10)
-                                .stroke(model.strumentoDelTocco == t.id ? AptTema.accento : AptTema.linea, lineWidth: 1))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(t.tipo.nome)
+                    bottoneTocco(t)
                 }
             }
             .padding(1)
