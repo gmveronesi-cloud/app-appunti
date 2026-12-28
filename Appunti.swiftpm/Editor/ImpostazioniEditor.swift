@@ -58,6 +58,19 @@ struct ImpostazioniEditor: View {
                 Toggle("Mostra i nomi sotto le icone", isOn: $nomi)
                 Toggle("Annulla e Ripeti nella barra", isOn: $undoFissi)
 
+                comportamento
+            }
+            .padding(20)
+        }
+        .frame(width: 360, height: 560)
+        .confirmationDialog("Scartare i tratti non salvati?", isPresented: $chiediScarto, titleVisibility: .visible) {
+            Button("Scarta", role: .destructive) { model.discardUnsaved() }
+            Button("Annulla", role: .cancel) {}
+        }
+    }
+
+    /// Parte bassa, separata perché il compilatore non regge una vista unica così lunga
+    @ViewBuilder private var comportamento: some View {
                 AptLinea()
                 Text("Comportamento").font(AptTema.titoloMedio).foregroundColor(AptTema.testo)
 
@@ -110,13 +123,12 @@ struct ImpostazioniEditor: View {
                     .pickerStyle(.menu)
                     .labelsHidden()
                 }
-            }
-            .padding(20)
-        }
-        .frame(width: 360, height: 560)
-        .confirmationDialog("Scartare i tratti non salvati?", isPresented: $chiediScarto, titleVisibility: .visible) {
-            Button("Scarta", role: .destructive) { model.discardUnsaved() }
-            Button("Annulla", role: .cancel) {}
+    }
+
+    private func inchiostro(_ t: Strumento) -> Color? {
+        switch t.tipo {
+        case .penna, .evidenziatore, .matita: return Color(t.colore.ui)
+        default: return nil
         }
     }
 
@@ -126,8 +138,7 @@ struct ImpostazioniEditor: View {
             HStack(spacing: 6) {
                 ForEach(model.strumenti.filter { $0.tipo != .testo }) { t in
                     Button { model.strumentoDelTocco = t.id } label: {
-                        IconaSimbolo(nome: t.icona, corpo: 22,
-                                     inchiostro: [.penna, .evidenziatore, .matita].contains(t.tipo) ? Color(t.colore.ui) : nil)
+                        IconaSimbolo(nome: t.icona, corpo: 22, inchiostro: inchiostro(t))
                             .foregroundStyle(AptTema.testo)
                             .frame(width: 44, height: 44)
                             .background(RoundedRectangle(cornerRadius: 10)
