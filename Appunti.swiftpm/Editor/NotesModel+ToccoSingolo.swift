@@ -72,12 +72,10 @@ extension NotesModel {
     @objc func unDitoTap(_ g: UIGestureRecognizer) {
         guard g.state == .ended, let tocco = g as? UnDitoTap else { return }
         let inizio = tocco.inizio
-        // Un attimo di attesa: se intanto parte la Pencil, quello era il palmo
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
-            guard let self, self.inizioUso == nil,
-                  inizio.timeIntervalSince(self.fineUso) > 1, inizio.timeIntervalSince(self.ultimaPencil) > 1 else { return }
-            self.alternaStrumentoDelTocco()
-        }
+        // Nessuna attesa: si cambia subito anche appena staccata la Pencil. È palmo (e non vale) solo un tocco
+        // che si sovrappone alla scrittura: cominciato mentre la Pencil lavorava o mentre la Pencil è arrivata.
+        guard inizioUso == nil, fineUso < inizio, ultimaPencil < inizio else { return }
+        alternaStrumentoDelTocco()
     }
 
     private func alternaStrumentoDelTocco() {
